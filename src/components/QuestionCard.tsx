@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Star, Pencil, Trash2, Lightbulb, ChevronDown, Plus, Check } from 'lucide-react'
@@ -153,10 +154,11 @@ export default function QuestionCard({ q, crumb, color }: { q: Question; crumb?:
                   >{q.answer}</ReactMarkdown>
                 ) : <p className="muted">No answer yet — click edit to add one.</p>}
               </div>
-              {sel && (
+              {sel && createPortal(
                 <div className="hl-pop" style={{ left: sel.x, top: sel.y }} onMouseDown={(e) => e.preventDefault()}>
                   {HL.map((h) => <button key={h.id} className="hl-sw" title={h.name} style={{ background: h.color }} onClick={() => applyHighlight(h.id)} />)}
-                </div>
+                </div>,
+                document.body,
               )}
               <Attachments q={q} />
               <div className="label-row">
