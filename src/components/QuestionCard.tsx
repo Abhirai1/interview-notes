@@ -1,10 +1,18 @@
 import { useState } from 'react'
-import ReactMarkdown from 'react-markdown'
+import ReactMarkdown, { defaultUrlTransform } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Star, Pencil, Trash2, Lightbulb, ChevronDown, Plus, Check } from 'lucide-react'
 import { addImages, deleteQuestion, patchQuestion } from '../db'
 import { LABELS, type Difficulty, type Label, type Question } from '../types'
 import Attachments from './Attachments'
+
+const HL = [
+  { id: 'y', name: 'Key term', color: '#facc15' },
+  { id: 'g', name: 'Definition', color: '#4ade80' },
+  { id: 'b', name: 'Example', color: '#60a5fa' },
+  { id: 'r', name: 'Warning', color: '#f87171' },
+  { id: 'p', name: 'Remember', color: '#c084fc' },
+]
 
 export default function QuestionCard({ q, crumb, color }: { q: Question; crumb?: string; color?: string }) {
   const [open, setOpen] = useState(false)
@@ -19,6 +27,34 @@ export default function QuestionCard({ q, crumb, color }: { q: Question; crumb?:
   const save = async () => {
     await patchQuestion(q.id, { question: draft.question.trim() || 'Untitled', answer: draft.answer, hints: draft.hints.filter((h) => h.trim()) })
     setEdit(false)
+  }
+
+  const [sel, setSel] = useState<{ text: string; x: number; y: number } | null>(null)
+
+  const onAnswerMouseUp = () => {
+    const s = window.getSelection()
+    const text = s?.toString().trim() ?? ''
+    if (!s || s.isCollapsed || !text || text.includes('\n')) return setSel(null)
+    const r = s.getRangeAt(0).getBoundingClientRect()
+    setSel({ text, x: r.left + r.width / 2, y: r.top })
+  }
+
+  const applyHighlight = async (c: string) => {
+    if (!sel) return
+    const i = q.answer.indexOf(sel.text)
+    if (i < 0) { alert('Select plain text only (not across formatting) to highlight.'); return }
+    await patchQuestion(q.id, { answer: `${q.answer.slice(0, i)}[${sel.text}](#hl-${c})${q.answer.slice(i + sel.text.length)}` })
+    window.getSelection()?.removeAllRanges()
+    setSel(null)
+  }
+
+  const removeHighlight = (text: string, c: string) =>
+    patchQuestion(q.id, { answer: q.answer.replace(`[${text}](#hl-${c})`, text) })
+
+  const wrapDraft = (c: string, ta: HTMLTextAreaElement | null) => {
+    if (!ta || ta.selectionStart === ta.selectionEnd) return
+    const t = draft.answer.slice(ta.selectionStart, ta.selectionEnd)
+    setDraft({ ...draft, answer: `${draft.answer.slice(0, ta.selectionStart)}[${t}](#hl-${c})${draft.answer.slice(ta.selectionEnd)}` })
   }
 
   const onPaste = (e: React.ClipboardEvent) => {
@@ -61,8 +97,14 @@ export default function QuestionCard({ q, crumb, color }: { q: Question; crumb?:
             <div className="editor">
               <label>Question</label>
               <textarea rows={2} value={draft.question} onChange={(e) => setDraft({ ...draft, question: e.target.value })} />
-              <label>Answer (markdown)</label>
-              <textarea rows={10} value={draft.answer} placeholder="Write your answer… supports markdown & code blocks" onChange={(e) => setDraft({ ...draft, answer: e.target.value })} />
+              <label>Answer (markdown) — select text, then pick a colour to highlight</label>
+              <div className="hl-bar">
+                {HL.map((h) => (
+                  <button key={h.id} type="button" className="hl-sw" title={h.name} style={{ background: h.color }}
+                    onMouseDown={(e) => e.preventDefault()} onClick={() => wrapDraft(h.id, document.getElementById(`ans-${q.id}`) as HTMLTextAreaElement)} />
+                ))}
+              </div>
+              <textarea id={`ans-${q.id}`} rows={10} value={draft.answer} placeholder="Write your answer… supports markdown & code blocks" onChange={(e) => setDraft({ ...draft, answer: e.target.value })} />
               <label>Hints</label>
               {draft.hints.map((h, i) => (
                 <div className="hint-row" key={i}>
@@ -93,9 +135,29 @@ export default function QuestionCard({ q, crumb, color }: { q: Question; crumb?:
                   )}
                 </div>
               )}
-              <div className="answer">
-                {q.answer.trim() ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{q.answer}</ReactMarkdown> : <p className="muted">No answer yet — click edit to add one.</p>}
+              <div className="answer" onMouseUp={onAnswerMouseUp}>
+                {q.answer.trim() ? (
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    urlTransform={(u) => (u.startsWith('#hl-') ? u : defaultUrlTransform(u))}
+                    components={{
+                      a: ({ href, children, ...p }) => {
+                        const m = href?.match(/^#hl-([ygbrp])$/)
+                        if (!m) return <a href={href} {...p}>{children}</a>
+                        return (
+                          <mark className={`hl hl-${m[1]}`} title="Click to remove highlight"
+                            onClick={() => typeof children === 'string' && removeHighlight(children, m[1])}>{children}</mark>
+                        )
+                      },
+                    }}
+                  >{q.answer}</ReactMarkdown>
+                ) : <p className="muted">No answer yet — click edit to add one.</p>}
               </div>
+              {sel && (
+                <div className="hl-pop" style={{ left: sel.x, top: sel.y }} onMouseDown={(e) => e.preventDefault()}>
+                  {HL.map((h) => <button key={h.id} className="hl-sw" title={h.name} style={{ background: h.color }} onClick={() => applyHighlight(h.id)} />)}
+                </div>
+              )}
               <Attachments q={q} />
               <div className="label-row">
                 {LABELS.map((l) => (
