@@ -10,9 +10,12 @@ import Sidebar from './components/Sidebar'
 import FilterBar from './components/FilterBar'
 import QuestionCard from './components/QuestionCard'
 import { themeFor } from './theme'
+import { autoLabelDifficulty } from './difficulty'
+
 const loadAllSeeds = async () => {
   const [a, b] = await Promise.all([import('./data/seed.json'), import('./data/seed-docs.json')])
   await loadSeed([...(a.default as SeedTopic[]), ...(b.default as SeedTopic[])], 'seed')
+  await autoLabelDifficulty()
 }
 
 function matches(q: Question, f: Filters) {
