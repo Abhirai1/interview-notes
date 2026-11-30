@@ -1,0 +1,23 @@
+# Interview Notes
+
+Digital learning & Q&A notes platform (React + TypeScript + Vite, data in browser IndexedDB).
+Features: per-category colour themes, spaced-repetition review, progress rings, Ctrl+K palette, bundled seed content.
+
+## Run
+```
+npm install
+npm run dev
+```
+
+## Build
+```
+npm run build      # outputs dist/ (relative base, works on any static host/subpath)
+npm run preview
+```
+
+## Deploy
+- **GitHub Pages**: push to `main`; `.github/workflows/deploy.yml` builds and publishes. Enable Pages → Source: GitHub Actions.
+- **Netlify / Azure Static Web Apps / any static host**: build command `npm run build`, publish directory `dist`.
+
+## Data & backup
+Notes live only in the browser (IndexedDB). Use the in-app export regularly; clearing site data erases notes.

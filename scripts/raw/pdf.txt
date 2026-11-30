@@ -1,0 +1,116 @@
+100 Scenario-Based Data Engineer Interview
+Questions
+Prepared by: Vinesh Diddi – Data Engineer
+This document contains 100 real-world scenario-based interview questions commonly asked in Data
+Engineer interviews at companies like Amazon, Walmart, and other large tech organizations. The focus
+is on problem-solving, data pipelines, Spark, SQL, and distributed systems.
+• 1. Your Spark job is running very slow. How would you identify the bottleneck?
+• 2. A dataset contains millions of duplicate records. How would you remove them efficiently?
+• 3. You have a large dataset and need to join it with a small lookup table. What approach would you
+use?
+• 4. Your Spark job is causing excessive shuffling. How would you optimize it?
+• 5. A streaming pipeline is producing late-arriving data. How would you handle it?
+• 6. Your data pipeline needs to process 1TB of data daily. How would you design it?
+• 7. A table contains skewed data causing uneven partitions. How would you handle data skew?
+• 8. A business team requires near real-time dashboards. What architecture would you design?
+• 9. Your pipeline needs to support schema evolution. How would you design for that?
+• 10. How would you design a CDC (Change Data Capture) pipeline?
+• 11. Your Spark job fails due to memory issues. What steps would you take?
+• 12. A dataset contains nested JSON structures. How would you flatten it?
+• 13. Your ETL job is producing too many small files. How would you fix it?
+• 14. A join operation is causing performance issues. What optimization strategies would you use?
+• 15. How would you design a data lake architecture?
+• 16. A pipeline processes streaming clickstream data. How would you store and analyze it?
+• 17. A dataset contains inconsistent schema across files. How would you handle it?
+• 18. Your Spark job repeatedly processes the same data. How would you optimize using caching?
+• 19. A table has billions of rows and queries are slow. How would you optimize query performance?
+• 20. How would you design a partitioning strategy for a large dataset?
+• 21. How would you ensure fault tolerance in a distributed data pipeline?
+• 22. Your Spark job produces incorrect aggregations. How would you debug it?
+• 23. A streaming pipeline needs exactly-once processing. How would you implement it?
+• 24. Your ETL pipeline requires data validation rules. How would you implement them?
+• 25. A data pipeline fails due to schema mismatch. How would you handle it?
+• 26. Your Spark job is generating huge shuffle files. How would you reduce them?
+• 27. You need to merge incremental data into a data warehouse table. How would you design it?
+• 28. Your pipeline requires historical tracking of changes. How would you implement SCD Type 2?
+• 29. A batch job runs for 6 hours. How would you reduce the runtime?
+• 30. How would you monitor and alert failures in data pipelines?
+• 31. A business team needs hourly data refresh. How would you schedule pipelines?
+• 32. Your Spark cluster resources are underutilized. How would you improve utilization?
+• 33. A dataset contains corrupt records. How would you detect and handle them?
+• 34. You need to process logs from multiple sources. How would you design ingestion?
+• 35. Your Spark job fails intermittently. How would you troubleshoot?
+• 36. How would you design a metadata-driven ETL framework?
+• 37. A large dataset must be queried interactively. What storage format would you choose?
+• 38. Your pipeline must support both batch and streaming. How would you design it?
+• 39. A job frequently fails due to executor loss. What would you investigate?
+• 40. Your team needs to track data lineage. How would you implement it?
+
+-- 1 of 3 --
+
+• 41. How would you build a scalable data ingestion framework?
+• 42. Your dataset contains PII data. How would you secure it?
+• 43. A Spark job needs to process millions of small JSON files. How would you optimize it?
+• 44. How would you implement idempotent pipelines?
+• 45. Your data warehouse queries are slow. How would you optimize them?
+• 46. A dataset arrives late from upstream systems. How would you handle dependencies?
+• 47. Your pipeline needs automatic retries. How would you implement it?
+• 48. A Spark job reads data from S3 slowly. What optimizations would you try?
+• 49. Your pipeline requires audit logging. How would you implement it?
+• 50. A dataset must support time-travel queries. How would you design it?
+• 51. Your pipeline needs schema validation before processing. How would you implement it?
+• 52. You need to process IoT streaming data. What architecture would you design?
+• 53. Your Spark job processes skewed keys during joins. What techniques can help?
+• 54. A dataset needs to be deduplicated using latest timestamp. How would you implement it?
+• 55. A data pipeline must be highly available. What design principles would you use?
+• 56. A table must be optimized for analytical queries. How would you design the schema?
+• 57. A Spark job runs slowly due to wide transformations. How would you optimize it?
+• 58. You must track slowly changing dimensions. How would you implement it?
+• 59. How would you build a reusable ETL framework?
+• 60. A pipeline processes 10 million records per minute. What architecture would support it?
+• 61. Your job requires joining multiple large datasets. How would you optimize joins?
+• 62. A dataset requires incremental processing only. How would you design it?
+• 63. A Spark job must handle late-arriving data. How would you manage it?
+• 64. Your cluster experiences frequent executor failures. How would you debug it?
+• 65. A pipeline requires high throughput and low latency. What technologies would you use?
+• 66. Your pipeline needs to maintain historical snapshots. How would you implement it?
+• 67. A job must detect anomalies in incoming data. How would you design it?
+• 68. Your pipeline reads data from multiple APIs. How would you handle ingestion?
+• 69. Your Spark job runs fine locally but fails in production. How would you debug it?
+• 70. How would you design a centralized logging system for data pipelines?
+• 71. A dataset must support machine learning workloads. How would you design storage?
+• 72. You need to handle millions of events per second. What architecture would you build?
+• 73. Your Spark job frequently runs out of memory. What tuning steps would you take?
+• 74. A dataset contains nested arrays and structs. How would you flatten them?
+• 75. A data lake requires multiple processing layers. How would you design medallion architecture?
+• 76. How would you implement incremental ingestion from relational databases?
+• 77. Your ETL pipeline must support backfills. How would you design it?
+• 78. A dataset contains inconsistent timestamps. How would you standardize them?
+• 79. A pipeline needs automated schema detection. How would you implement it?
+• 80. A job requires sorting billions of records. What strategies would you use?
+• 81. Your Spark job reads from Kafka. How would you ensure fault tolerance?
+• 82. A pipeline must handle duplicate streaming events. How would you deduplicate them?
+• 83. A dataset contains extremely large partitions. How would you rebalance them?
+• 84. Your data team needs governance and access control. How would you implement it?
+• 85. A pipeline processes financial transactions. How would you ensure data accuracy?
+• 86. Your ETL job requires dynamic configuration. How would you design it?
+• 87. A dataset must support multi-tenant access. How would you design security?
+• 88. A Spark job must join structured and semi-structured data. How would you do it?
+• 89. A data warehouse requires partition pruning. How would you implement it?
+• 90. Your pipeline needs automatic scaling. What technologies would you use?
+• 91. How would you design a high-performance feature store for ML?
+• 92. Your Spark job must process compressed files. What considerations are needed?
+• 93. A dataset must support real-time fraud detection. What architecture would you design?
+
+-- 2 of 3 --
+
+• 94. Your data pipeline requires strong data quality checks. How would you implement them?
+• 95. A dataset must support fast search queries. What storage solutions would you consider?
+• 96. Your pipeline must maintain audit history for compliance. How would you implement it?
+• 97. A streaming pipeline must recover from failures automatically. How would you design it?
+• 98. Your Spark job must read from multiple partitions simultaneously. How would you optimize it?
+• 99. A pipeline must process historical and real-time data together. How would you design it?
+• 100. Explain an end-to-end data engineering project you built and the challenges you solved.
+
+-- 3 of 3 --
+

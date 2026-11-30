@@ -1,0 +1,146 @@
+import Dexie, { type Table } from 'dexie'
+import type { ImageRec, Question, SeedTopic, Topic } from './types'
+
+class NotesDB extends Dexie {
+  topics!: Table<Topic, string>
+  questions!: Table<Question, string>
+  images!: Table<ImageRec, string>
+  constructor() {
+    super('interview-notes')
+    this.version(1).stores({
+      topics: 'id, parentId, seedKey',
+      questions: 'id, topicId, seedKey, updatedAt',
+      images: 'id, questionId',
+    })
+  }
+}
+export const db = new NotesDB()
+
+export const uid = () => crypto.randomUUID()
+
+export async function addTopic(name: string, parentId: string) {
+  const siblings = await db.topics.where('parentId').equals(parentId).count()
+  const t: Topic = { id: uid(), name, parentId, order: siblings }
+  await db.topics.add(t)
+  return t
+}
+
+export async function deleteTopic(id: string) {
+  const all = await db.topics.toArray()
+  const ids = new Set([id])
+  let grew = true
+  while (grew) {
+    grew = false
+    for (const t of all) {
+      if (t.parentId && ids.has(t.parentId) && !ids.has(t.id)) {
+        ids.add(t.id)
+        grew = true
+      }
+    }
+  }
+  const qs = await db.questions.where('topicId').anyOf([...ids]).toArray()
+  await db.transaction('rw', db.topics, db.questions, db.images, async () => {
+    await db.images.where('questionId').anyOf(qs.map((q) => q.id)).delete()
+    await db.questions.bulkDelete(qs.map((q) => q.id))
+    await db.topics.bulkDelete([...ids])
+  })
+}
+
+export async function addQuestion(topicId: string, question = 'New question') {
+  const count = await db.questions.where('topicId').equals(topicId).count()
+  const now = Date.now()
+  const q: Question = {
+    id: uid(), topicId, question, answer: '', hints: [], labels: [],
+    difficulty: null, imageIds: [], order: count, createdAt: now, updatedAt: now,
+  }
+  await db.questions.add(q)
+  return q
+}
+
+export const patchQuestion = (id: string, patch: Partial<Question>) =>
+  db.questions.update(id, { ...patch, updatedAt: Date.now() })
+
+export async function deleteQuestion(id: string) {
+  await db.transaction('rw', db.questions, db.images, async () => {
+    await db.images.where('questionId').equals(id).delete()
+    await db.questions.delete(id)
+  })
+}
+
+export async function addImages(q: Question, files: File[]) {
+  const recs: ImageRec[] = files
+    .filter((f) => f.type.startsWith('image/'))
+    .map((f) => ({ id: uid(), questionId: q.id, name: f.name || 'pasted.png', type: f.type, blob: f }))
+  if (!recs.length) return
+  await db.images.bulkAdd(recs)
+  await patchQuestion(q.id, { imageIds: [...q.imageIds, ...recs.map((r) => r.id)] })
+}
+
+export async function removeImage(q: Question, imageId: string) {
+  await db.images.delete(imageId)
+  await patchQuestion(q.id, { imageIds: q.imageIds.filter((i) => i !== imageId) })
+}
+
+/* ---------- Seed ---------- */
+export async function loadSeed(seed: SeedTopic[], source = 'seed') {
+  let added = 0
+  const walk = async (nodes: SeedTopic[], parentId: string, path: string) => {
+    for (const n of nodes) {
+      const key = `${path}/${n.name}`
+      let topic = await db.topics.where('seedKey').equals(key).first()
+      if (!topic) {
+        topic = { id: uid(), name: n.name, parentId, order: await db.topics.where('parentId').equals(parentId).count(), seedKey: key }
+        await db.topics.add(topic)
+      }
+      const existing = new Set((await db.questions.where('topicId').equals(topic.id).toArray()).map((q) => q.seedKey))
+      const now = Date.now()
+      let order = await db.questions.where('topicId').equals(topic.id).count()
+      const fresh: Question[] = []
+      for (const sq of n.questions ?? []) {
+        const sk = `${key}::${sq.q.slice(0, 120)}`
+        if (existing.has(sk)) continue
+        existing.add(sk)
+        fresh.push({
+          id: uid(), topicId: topic.id, question: sq.q, answer: sq.a ?? '', hints: sq.hints ?? [],
+          labels: [], difficulty: sq.difficulty ?? null, imageIds: [], source: sq.source ?? source,
+          seedKey: sk, order: order++, createdAt: now, updatedAt: now,
+        })
+      }
+      if (fresh.length) await db.questions.bulkAdd(fresh)
+      added += fresh.length
+      if (n.children) await walk(n.children, topic.id, key)
+    }
+  }
+  await walk(seed, '', '')
+  return added
+}
+
+/* ---------- Backup ---------- */
+const blobToDataUrl = (b: Blob) =>
+  new Promise<string>((res) => {
+    const r = new FileReader()
+    r.onload = () => res(r.result as string)
+    r.readAsDataURL(b)
+  })
+
+export async function exportAll() {
+  const [topics, questions, images] = await Promise.all([db.topics.toArray(), db.questions.toArray(), db.images.toArray()])
+  const imgs = await Promise.all(images.map(async (i) => ({ id: i.id, questionId: i.questionId, name: i.name, type: i.type, data: await blobToDataUrl(i.blob) })))
+  return JSON.stringify({ version: 1, topics, questions, images: imgs })
+}
+
+export async function importAll(json: string) {
+  const d = JSON.parse(json)
+  const images: ImageRec[] = await Promise.all(
+    (d.images ?? []).map(async (i: { id: string; questionId: string; name: string; type: string; data: string }) => ({
+      id: i.id, questionId: i.questionId, name: i.name, type: i.type, blob: await (await fetch(i.data)).blob(),
+    })),
+  )
+  await db.transaction('rw', db.topics, db.questions, db.images, async () => {
+    await Promise.all([db.topics.clear(), db.questions.clear(), db.images.clear()])
+    await db.topics.bulkAdd(d.topics)
+    await db.questions.bulkAdd(d.questions)
+    await db.images.bulkAdd(images)
+  })
+}
+
