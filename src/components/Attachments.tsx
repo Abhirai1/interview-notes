@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ImagePlus, X } from 'lucide-react'
 import { addImages, db, removeImage } from '../db'
 import type { Question } from '../types'
+import { askConfirm } from './ConfirmHost'
 
 function Thumb({ blob, name, onOpen }: { blob: Blob; name: string; onOpen: (u: string) => void }) {
   const [url, setUrl] = useState('')
@@ -31,7 +32,7 @@ export default function Attachments({ q }: { q: Question }) {
           {imgs.map((i) => (
             <div className="thumb" key={i.id}>
               <Thumb blob={i.blob} name={i.name} onOpen={setZoom} />
-              <button className="thumb-x" title="Remove attachment" onClick={() => confirm('Remove this image?') && removeImage(q, i.id)}><X size={12} /></button>
+              <button className="thumb-x" title="Remove attachment" onClick={async () => { if (await askConfirm('Do you really want to remove this image?')) removeImage(q, i.id) }}><X size={12} /></button>
             </div>
           ))}
         </div>

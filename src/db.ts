@@ -15,6 +15,7 @@ class NotesDB extends Dexie {
   }
 }
 export const db = new NotesDB()
+import { questionKey, recordDeletion, topicKey } from './sync'
 
 export const uid = () => crypto.randomUUID()
 
@@ -39,6 +40,7 @@ export async function deleteTopic(id: string) {
     }
   }
   const qs = await db.questions.where('topicId').anyOf([...ids]).toArray()
+  recordDeletion([...qs.map(questionKey), ...all.filter((t) => ids.has(t.id)).map(topicKey)])
   await db.transaction('rw', db.topics, db.questions, db.images, async () => {
     await db.images.where('questionId').anyOf(qs.map((q) => q.id)).delete()
     await db.questions.bulkDelete(qs.map((q) => q.id))
@@ -61,6 +63,8 @@ export const patchQuestion = (id: string, patch: Partial<Question>) =>
   db.questions.update(id, { ...patch, updatedAt: Date.now() })
 
 export async function deleteQuestion(id: string) {
+  const q = await db.questions.get(id)
+  if (q) recordDeletion([questionKey(q)])
   await db.transaction('rw', db.questions, db.images, async () => {
     await db.images.where('questionId').equals(id).delete()
     await db.questions.delete(id)
@@ -80,6 +84,13 @@ export async function removeImage(q: Question, imageId: string) {
   await db.images.delete(imageId)
   await patchQuestion(q.id, { imageIds: q.imageIds.filter((i) => i !== imageId) })
 }
+
+/* ---------- Bundled reference diagrams (public/diagrams/<file>, shipped with the build) ---------- */
+export const addDiagram = (q: Question, file: string) =>
+  patchQuestion(q.id, { diagrams: [...(q.diagrams ?? []), file] })
+
+export const removeDiagram = (q: Question, file: string) =>
+  patchQuestion(q.id, { diagrams: (q.diagrams ?? []).filter((f) => f !== file) })
 
 /* ---------- Seed ---------- */
 export async function loadSeed(seed: SeedTopic[], source = 'seed') {
@@ -102,7 +113,7 @@ export async function loadSeed(seed: SeedTopic[], source = 'seed') {
         existing.add(sk)
         fresh.push({
           id: uid(), topicId: topic.id, question: sq.q, answer: sq.a ?? '', hints: sq.hints ?? [],
-          labels: [], difficulty: sq.difficulty ?? null, imageIds: [], source: sq.source ?? source,
+          labels: [], difficulty: sq.difficulty ?? null, imageIds: [], diagrams: sq.diagrams ?? [], source: sq.source ?? source,
           seedKey: sk, order: order++, createdAt: now, updatedAt: now,
         })
       }

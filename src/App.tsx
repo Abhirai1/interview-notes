@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Download, Upload, Moon, Sun, Plus, Database, Search, GraduationCap } from 'lucide-react'
+import { Download, Upload, Moon, Sun, Plus, Database, Search, GraduationCap, PanelLeftClose, PanelLeftOpen, Cloud } from 'lucide-react'
+import SyncDialog from './components/SyncDialog'
+import ConfirmHost from './components/ConfirmHost'
+import { syncEnabled, syncNow } from './sync'
 import CommandPalette from './components/CommandPalette'
 import Review from './components/Review'
 import { isDue } from './srs'
@@ -41,6 +44,10 @@ export default function App() {
   const file = useRef<HTMLInputElement>(null)
   const [palette, setPalette] = useState(false)
   const [review, setReview] = useState(false)
+  const isMobile = () => window.matchMedia('(max-width: 768px)').matches
+  const [navOpen, setNavOpen] = useState(() => (isMobile() ? false : localStorage.getItem('nav') !== 'closed'))
+  const toggleNav = () => setNavOpen((o) => { if (!isMobile()) localStorage.setItem('nav', o ? 'closed' : 'open'); return !o })
+  const pickTopic = (id: string | null) => { setSelected(id); if (isMobile()) setNavOpen(false) }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -55,7 +62,14 @@ export default function App() {
     localStorage.setItem('theme', dark ? 'dark' : 'light')
   }, [dark])
 
-  useEffect(() => { loadAllSeeds() }, [])
+  const [syncOpen, setSyncOpen] = useState(false)
+  useEffect(() => {
+    const auto = () => { if (syncEnabled()) syncNow().catch(() => {}) }
+    loadAllSeeds().then(auto)
+    const vis = () => { if (document.visibilityState === 'visible') auto() }
+    document.addEventListener('visibilitychange', vis)
+    return () => document.removeEventListener('visibilitychange', vis)
+  }, [])
 
   const counts = useMemo(() => {
     const m = new Map<string, number>()
@@ -115,14 +129,19 @@ export default function App() {
   }
 
   return (
-    <div className="app">
-      <Sidebar topics={topics} counts={counts} mastered={mastered} selected={selected} onSelect={setSelected} />
+    <div className={`app${navOpen ? '' : ' nav-closed'}`}>
+      <Sidebar topics={topics} counts={counts} mastered={mastered} selected={selected} onSelect={pickTopic} />
+      <div className="nav-backdrop" onClick={() => setNavOpen(false)} />
       {palette && <CommandPalette topics={topics} questions={questions} path={path} onTopic={setSelected} onQuestion={openQuestion} onClose={() => setPalette(false)} />}
+      <ConfirmHost />
+      {syncOpen && <SyncDialog onClose={() => setSyncOpen(false)} />}
       {review && <Review queue={dueQueue} title={selected ? path(selected) : 'All questions'} color={themeFor(selected, topics)?.color ?? 'var(--accent)'} onClose={() => setReview(false)} />}
       <main className="main" style={{ '--cat': (themeFor(selected, topics)?.color ?? 'var(--accent)') } as React.CSSProperties}>
         <div className="topbar">
+          <button className="btn ghost nav-toggle" title="Toggle sidebar" onClick={toggleNav}>{navOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}</button>
           <h1>{selected ? path(selected) : 'All questions'}</h1>
           <div className="top-actions">
+            <button className="btn ghost" title="Cross-device sync" onClick={() => setSyncOpen(true)}><Cloud size={14} /></button>
             <button className="btn ghost" title="Search (Ctrl+K)" onClick={() => setPalette(true)}><Search size={14} /> <kbd>Ctrl K</kbd></button>
             <button className="btn primary review-btn" disabled={!dueQueue.length} title="Spaced-repetition review" onClick={() => setReview(true)}><GraduationCap size={14} /> Review {dueQueue.length > 0 && <span className="due-pill">{dueQueue.length}</span>}</button>
             {selected && <button className="btn primary" onClick={() => addQuestion(selected)}><Plus size={14} /> Question</button>}

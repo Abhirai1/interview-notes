@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronRight, Plus, Pencil, Trash2, Folder, FolderOpen, Palette, Library } from 'lucide-react'
 import { addTopic, db, deleteTopic } from '../db'
+import { askConfirm } from './ConfirmHost'
 import { PALETTE, themeFor } from '../theme'
 import type { Topic } from '../types'
 
@@ -47,7 +48,7 @@ export default function Sidebar({ topics, counts, mastered, selected, onSelect }
   }
 
   const remove = async (t: Topic) => {
-    if (!confirm(`Delete "${t.name}" with all its subtopics, questions and images?`)) return
+    if (!(await askConfirm(`Do you really want to delete "${t.name}" with all its subtopics, questions and images?`))) return
     await deleteTopic(t.id)
     if (selected === t.id) onSelect(null)
   }

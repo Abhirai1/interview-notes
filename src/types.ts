@@ -26,6 +26,7 @@ export interface Question {
   labels: Label[]
   difficulty: Difficulty | null
   imageIds: string[]
+  diagrams?: string[]
   source?: string
   seedKey?: string
   order: number
@@ -51,6 +52,7 @@ export interface SeedQuestion {
   hints?: string[]
   difficulty?: Difficulty
   source?: string
+  diagrams?: string[]
 }
 export interface SeedTopic {
   name: string

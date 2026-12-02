@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom'
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Star, Pencil, Trash2, Lightbulb, ChevronDown, Plus, Check } from 'lucide-react'
-import { addImages, deleteQuestion, patchQuestion } from '../db'
+import { addDiagram, addImages, deleteQuestion, patchQuestion, removeDiagram } from '../db'
+import { ImageOff } from 'lucide-react'
+import { askConfirm } from './ConfirmHost'
 import { LABELS, type Difficulty, type Label, type Question } from '../types'
 import Attachments from './Attachments'
 
@@ -28,6 +30,13 @@ export default function QuestionCard({ q, crumb, color }: { q: Question; crumb?:
   const save = async () => {
     await patchQuestion(q.id, { question: draft.question.trim() || 'Untitled', answer: draft.answer, hints: draft.hints.filter((h) => h.trim()) })
     setEdit(false)
+  }
+
+  const [diagramInput, setDiagramInput] = useState('')
+  const addDiagramFile = () => {
+    const f = diagramInput.trim()
+    if (f) addDiagram(q, f)
+    setDiagramInput('')
   }
 
   const [sel, setSel] = useState<{ text: string; x: number; y: number } | null>(null)
@@ -79,7 +88,7 @@ export default function QuestionCard({ q, crumb, color }: { q: Question; crumb?:
             <Star size={16} fill={revisit ? 'currentColor' : 'none'} />
           </button>
           <button className="icon-btn" title="Edit" onClick={() => { setDraft({ question: q.question, answer: q.answer, hints: q.hints }); setEdit(true); setOpen(true) }}><Pencil size={15} /></button>
-          <button className="icon-btn" title="Delete" onClick={() => confirm('Delete this question?') && deleteQuestion(q.id)}><Trash2 size={15} /></button>
+          <button className="icon-btn" title="Delete" onClick={async () => { if (await askConfirm('Do you really want to delete this question?')) deleteQuestion(q.id) }}><Trash2 size={15} /></button>
         </div>
       </header>
 
@@ -120,6 +129,20 @@ export default function QuestionCard({ q, crumb, color }: { q: Question; crumb?:
                   <option value="">—</option><option value="easy">easy</option><option value="medium">medium</option><option value="hard">hard</option>
                 </select>
               </div>
+              <label>Reference diagrams (bundled with the app, not synced per device)</label>
+              <div className="diagram-list">
+                {(q.diagrams ?? []).map((f) => (
+                  <div className="diagram-chip" key={f}>
+                    <span>{f}</span>
+                    <button className="icon-btn tiny" onClick={() => removeDiagram(q, f)}><Trash2 size={13} /></button>
+                  </div>
+                ))}
+              </div>
+              <div className="hint-row">
+                <input placeholder="e.g. oauth-flow.png (place file in public/diagrams/)" value={diagramInput}
+                  onChange={(e) => setDiagramInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addDiagramFile())} />
+                <button className="btn ghost small" onClick={addDiagramFile}><Plus size={13} /> Add</button>
+              </div>
               <Attachments q={q} />
               <div className="edit-actions">
                 <button className="btn primary" onClick={save}><Check size={14} /> Save</button>
@@ -159,6 +182,17 @@ export default function QuestionCard({ q, crumb, color }: { q: Question; crumb?:
                   {HL.map((h) => <button key={h.id} className="hl-sw" title={h.name} style={{ background: h.color }} onClick={() => applyHighlight(h.id)} />)}
                 </div>,
                 document.body,
+              )}
+              {(q.diagrams ?? []).length > 0 && (
+                <div className="diagrams">
+                  {q.diagrams!.map((f) => (
+                    <a key={f} href={`/diagrams/${f}`} target="_blank" rel="noreferrer" className="diagram-thumb">
+                      <img src={`/diagrams/${f}`} alt={f} loading="lazy"
+                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; (e.target as HTMLImageElement).nextElementSibling?.classList.remove('hidden') }} />
+                      <span className="diagram-missing hidden"><ImageOff size={14} /> {f} not found in public/diagrams/</span>
+                    </a>
+                  ))}
+                </div>
               )}
               <Attachments q={q} />
               <div className="label-row">
