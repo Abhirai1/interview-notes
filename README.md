@@ -21,3 +21,9 @@ npm run preview
 
 ## Data & backup
 Notes live only in the browser (IndexedDB). Use the in-app export regularly; clearing site data erases notes.
+
+Bundled documents in `src/data/seed-docs.json` load automatically on startup without replacing existing notes.
+**Imported Docs > PySpark Syntax** contains searchable reference cards adapted from the supplied
+`Pyspark-Syntax.pdf` (Spark Playground's cheat sheet), grouped by operation with Python code blocks
+and source-page references. Truncated snippets and misleading comments are corrected in the cards;
+Delta examples require Delta Lake, and version-specific APIs are noted.

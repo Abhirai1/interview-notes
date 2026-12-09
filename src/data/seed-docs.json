@@ -3,6 +3,226 @@
   "name": "Imported Docs",
   "children": [
    {
+    "name": "PySpark Syntax",
+    "children": [
+     {
+      "name": "DataFrames & Schemas",
+      "questions": [
+       {
+        "q": "How do you create a PySpark DataFrame with inferred or explicit schemas?",
+        "a": "Create a SparkSession, then supply rows and column names or a StructType schema. Examples adapted from pages 1-3.\n\n```python\nfrom pyspark.sql import SparkSession\nfrom pyspark.sql.types import StructType, StructField, IntegerType, StringType\n\nspark = SparkSession.builder.appName(\"Example\").getOrCreate()\ndata = [(1, \"Alice\", 29), (2, \"Bob\", 35)]\ndf = spark.createDataFrame(data, [\"id\", \"name\", \"age\"])\n\nschema = StructType([\n    StructField(\"id\", IntegerType(), True),\n    StructField(\"name\", StringType(), True),\n    StructField(\"age\", IntegerType(), True),\n])\ndf = spark.createDataFrame(data, schema)\ndf.printSchema()\ndf.show()\n```\n\nA list of dictionaries also works:\n\n```python\ndf = spark.createDataFrame([\n    {\"id\": 1, \"name\": \"Alice\", \"age\": 29},\n    {\"id\": 2, \"name\": \"Bob\", \"age\": 35},\n])\n```",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you use schema strings with numeric, boolean, date, and timestamp types?",
+        "a": "A DDL-style string is an alternative to StructType. Python values must match the declared types. Adapted from page 2.\n\n```python\nfrom datetime import date, datetime\n\ndf = spark.createDataFrame(\n    [(1, \"Alice\", 29), (2, \"Bob\", 35)],\n    schema=\"id INT, name STRING, age INT\",\n)\ndf = spark.createDataFrame(\n    [(1, \"Alice\", 50000.75, True)],\n    schema=\"id INT, name STRING, salary FLOAT, is_active BOOLEAN\",\n)\ndf = spark.createDataFrame(\n    [(1, \"Alice\", date(2023, 1, 15), datetime(2024, 3, 10, 14, 30, 0))],\n    schema=\"id INT, name STRING, join_date DATE, last_login TIMESTAMP\",\n)\n```",
+        "source": "Pyspark-Syntax.pdf"
+       }
+      ]
+     },
+     {
+      "name": "Reading & Writing Files",
+      "questions": [
+       {
+        "q": "How do you read CSV and JSON files with options and explicit schemas?",
+        "a": "Adapted from pages 3-4. CSV header and schema inference are separate options. Use multiline for JSON records spanning multiple lines.\n\n```python\nfrom pyspark.sql.types import StructType, StructField, StringType, IntegerType\n\nschema = StructType([\n    StructField(\"name\", StringType(), True),\n    StructField(\"age\", IntegerType(), True),\n])\ncsv_df = spark.read.format(\"csv\").load(\"/path/to/sample.csv\")\ncsv_df = spark.read.option(\"header\", True).csv(\"/path/to/sample.csv\")\ncsv_df = (spark.read.option(\"header\", True)\n    .option(\"inferSchema\", True).option(\"delimiter\", \",\")\n    .csv(\"/path/to/sample.csv\"))\ncsv_df = spark.read.option(\"header\", True).schema(schema).csv(\"/path/to/sample.csv\")\n\njson_df = spark.read.json(\"/path/to/sample.json\")\njson_df = spark.read.option(\"multiline\", True).json(\"/path/to/sample.json\")\njson_df = spark.read.schema(schema).json(\"/path/to/sample.json\")\n```",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you write CSV and JSON output with modes, options, and partitioning?",
+        "a": "Adapted from page 5. Output paths are directories containing part files. coalesce(1) reduces output to one data part file but can bottleneck large datasets. JSON output is newline-delimited; disabling compression does not pretty-print it.\n\n```python\ndf.write.csv(\"/path/to/output_csv\")\ndf.write.option(\"header\", True).csv(\"/path/to/output_csv_with_header\")\n(df.write.option(\"header\", True).option(\"delimiter\", \",\")\n    .option(\"quote\", '\"').csv(\"/path/to/output_csv_options\"))\ndf.write.mode(\"overwrite\").option(\"header\", True).csv(\"/path/to/output_csv\")\ndf.write.mode(\"append\").option(\"header\", True).csv(\"/path/to/output_csv\")\ndf.coalesce(1).write.option(\"header\", True).csv(\"/path/to/single_part_csv\")\n\ndf.write.json(\"/path/to/output_json\")\ndf.write.mode(\"overwrite\").json(\"/path/to/output_json\")\ndf.write.mode(\"append\").json(\"/path/to/output_json\")\ndf.write.option(\"compression\", \"none\").json(\"/path/to/uncompressed_json\")\ndf.write.partitionBy(\"column_name\").json(\"/path/to/partitioned_json\")\n```",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you write Parquet and ORC files with compression and partitioning?",
+        "a": "Adapted from page 6.\n\n```python\ndf.write.parquet(\"/path/to/output_parquet\")\ndf.write.mode(\"overwrite\").parquet(\"/path/to/output_parquet\")\ndf.write.mode(\"append\").parquet(\"/path/to/output_parquet\")\ndf.write.partitionBy(\"column_name\").parquet(\"/path/to/partitioned_parquet\")\ndf.write.option(\"compression\", \"gzip\").parquet(\"/path/to/compressed_parquet\")\n\ndf.write.orc(\"/path/to/output_orc\")\ndf.write.mode(\"overwrite\").orc(\"/path/to/output_orc\")\ndf.write.mode(\"append\").orc(\"/path/to/output_orc\")\ndf.write.partitionBy(\"column_name\").orc(\"/path/to/partitioned_orc\")\ndf.write.option(\"compression\", \"zlib\").orc(\"/path/to/compressed_orc\")\n```",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you write Delta Lake files and tables, evolve schemas, and bucket tables?",
+        "a": "Adapted from pages 6-7. Delta writes require a Delta Lake-enabled Spark environment. mergeSchema adds compatible new columns; overwriteSchema replaces the schema during overwrite. The bucketing example is for a supported catalog table format, not a Delta table: Delta does not support bucketBy.\n\n```python\ndf.write.format(\"delta\").save(\"/path/to/output_delta\")\ndf.write.format(\"delta\").saveAsTable(\"delta_people\")\ndf.write.format(\"delta\").mode(\"append\").save(\"/path/to/output_delta\")\n(df.write.format(\"delta\").option(\"mergeSchema\", \"true\")\n    .mode(\"append\").save(\"/path/to/output_delta\"))\n(df.write.format(\"delta\").option(\"overwriteSchema\", \"true\")\n    .mode(\"overwrite\").save(\"/path/to/output_delta\"))\n(df.write.format(\"delta\").partitionBy(\"column_name\")\n    .save(\"/path/to/partitioned_delta\"))\n\n(df.write.format(\"parquet\").bucketBy(4, \"name\").sortBy(\"age\")\n    .mode(\"overwrite\").saveAsTable(\"bucketed_people\"))\n```",
+        "source": "Pyspark-Syntax.pdf"
+       }
+      ]
+     },
+     {
+      "name": "Column Operations",
+      "questions": [
+       {
+        "q": "How do you select, rename, and drop DataFrame columns?",
+        "a": "Adapted from pages 7-9.\n\n```python\nfrom pyspark.sql.functions import col\n\ndf.select(\"name\").show()\ndf.select(\"name\", \"age\").show()\ncolumns_to_select = [\"name\", \"department\"]\ndf.select(*columns_to_select).show()\n\nrenamed = df.withColumnRenamed(\"name\", \"full_name\")\nrenamed = (df.withColumnRenamed(\"old_col1\", \"new_col1\")\n    .withColumnRenamed(\"old_col2\", \"new_col2\"))\nrenamed = df.select(\n    col(\"old_col1\").alias(\"new_col1\"),\n    col(\"old_col2\").alias(\"new_col2\"),\n)\ndf.drop(\"department\").show()\ndf.drop(\"column1\", \"column2\", \"column3\").show()\n```",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you add calculated, constant, and conditional columns in PySpark?",
+        "a": "Adapted from page 9. Use lit for constants, expr for SQL expressions, and when/otherwise for conditional values. withColumns requires Spark 3.3 or newer.\n\n```python\nfrom pyspark.sql.functions import col, lit, expr, when\n\ndf = df.withColumn(\"country\", lit(\"USA\"))\ndf = df.withColumn(\"salary_after_bonus\", col(\"salary\") * 1.1)\ndf = df.withColumn(\"tax\", expr(\"salary * 0.2\"))\ndf = df.withColumn(\"high_earner\", when(col(\"salary\") > 55000, \"Yes\").otherwise(\"No\"))\ndf = df.withColumn(\n    \"salary_category\",\n    when(col(\"salary\") < 60000, \"Low\")\n    .when((col(\"salary\") >= 60000) & (col(\"salary\") < 90000), \"Medium\")\n    .otherwise(\"High\"),\n)\ndf = df.withColumns({\n    \"bonus\": col(\"salary\") * 0.1,\n    \"net_salary\": col(\"salary\") * 0.8,\n})\n```",
+        "source": "Pyspark-Syntax.pdf"
+       }
+      ]
+     },
+     {
+      "name": "Filtering & Cleansing",
+      "questions": [
+       {
+        "q": "How do you filter rows using comparisons, multiple conditions, lists, and null checks?",
+        "a": "Adapted from pages 10-11. Use &, |, and ~ rather than Python and/or/not, with parentheses around each comparison.\n\n```python\nfrom pyspark.sql.functions import col\n\ndf.filter(df.age > 30).show()\ndf.filter(df[\"age\"] > 30).show()\ndf.filter(col(\"age\") > 30).show()\ndf.filter((col(\"age\") > 25) & (col(\"department\") == \"Engineering\")).show()\ndf.filter((col(\"age\") < 30) | (col(\"department\") == \"Finance\")).show()\n\ndepartments = [\"Engineering\", \"Finance\"]\ndf.filter(col(\"department\").isin(departments)).show()\ndf.filter(~col(\"department\").isin(departments)).show()\ndf.filter(col(\"department\").isNull()).show()\ndf.filter(col(\"department\").isNotNull()).show()\n```\n\nNOT IN does not include null values; add an explicit isNull condition if they should be retained.",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you filter strings by equality, case-insensitive matching, substrings, and regex?",
+        "a": "Adapted from page 11. like is case-sensitive; normalize case with upper for a case-insensitive comparison.\n\n```python\nfrom pyspark.sql.functions import col, upper\n\ndf.filter(col(\"department\") == \"Marketing\").show()\ndf.filter(upper(col(\"department\")) == \"MARKETING\").show()\ndf.filter(col(\"department\").like(\"%Engineer%\")).show()\ndf.filter(col(\"department\").contains(\"Engineer\")).show()\ndf.filter(col(\"name\").startswith(\"A\")).show()\ndf.filter(col(\"name\").endswith(\"e\")).show()\ndf.filter(col(\"name\").rlike(\"^A.*\")).show()\n```",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you remove duplicates and handle missing values in PySpark?",
+        "a": "Adapted from page 12. dropDuplicates on selected columns does not guarantee which duplicate row survives. A scalar string fill affects compatible string columns, not every data type.\n\n```python\ndf.dropDuplicates().show()\ndf.dropDuplicates([\"email\"]).show()\ndf.distinct().show()\ndf.dropna().show()\ndf.dropna(subset=[\"email\", \"age\"]).show()\ndf.fillna(\"N/A\").show()\ndf.fillna({\"age\": 0, \"country\": \"Unknown\"}).show()\n```",
+        "source": "Pyspark-Syntax.pdf"
+       }
+      ]
+     },
+     {
+      "name": "Grouping & Aggregation",
+      "questions": [
+       {
+        "q": "How do you aggregate a whole DataFrame and group by one or more columns?",
+        "a": "Adapted from pages 12-14. count() counts rows; count(column) counts non-null values. collect_list retains duplicates, whereas collect_set removes them; neither guarantees ordering after a shuffle.\n\n```python\nfrom pyspark.sql.functions import count, sum, avg, min, max, countDistinct, collect_list, collect_set\n\ndf.count()\ndf.select(countDistinct(\"Department\")).show()\ndf.select(sum(\"Salary\")).show()\ndf.select(min(\"Salary\"), max(\"Salary\")).show()\ndf.groupBy(\"Department\").sum(\"Salary\").show()\ndf.groupBy(\"Department\", \"Employee\").sum(\"Salary\").show()\ndf.groupBy(\"Department\").agg(\n    count(\"Employee\").alias(\"Employee_Count\"),\n    avg(\"Salary\").alias(\"Average_Salary\"),\n    max(\"Salary\").alias(\"Max_Salary\"),\n).show()\n(df.groupBy(\"Department\").agg(sum(\"Salary\").alias(\"Total_Salary\"))\n    .filter(\"Total_Salary > 8000\").show())\ndf.groupBy(\"Department\").agg(\n    collect_list(\"Employee\").alias(\"employees\"),\n    collect_set(\"Employee\").alias(\"unique_employees\"),\n).show()\n```",
+        "source": "Pyspark-Syntax.pdf"
+       }
+      ]
+     },
+     {
+      "name": "Joins",
+      "questions": [
+       {
+        "q": "What are the PySpark join types and their syntax?",
+        "a": "Adapted from pages 14-15.\n\n| Join | Result |\n| --- | --- |\n| inner | Matching rows from both sides |\n| outer / full | All rows; nulls for unmatched values |\n| left / left_outer | All left rows and matching right values |\n| right / right_outer | All right rows and matching left values |\n| left_semi | Left rows with a right-side match; only left columns |\n| left_anti | Left rows without a right-side match |\n| cross | Cartesian product |\n\n```python\ndf1.join(df2, on=\"id\", how=\"inner\").show()\ndf1.join(df2, on=\"id\", how=\"outer\").show()\ndf1.join(df2, on=\"id\", how=\"left\").show()\ndf1.join(df2, on=\"id\", how=\"right\").show()\ndf1.join(df2, on=\"id\", how=\"left_semi\").show()\ndf1.join(df2, on=\"id\", how=\"left_anti\").show()\ndf1.crossJoin(df2).show()\n```\n\nA semi join tests existence; multiple matching right rows do not multiply each left row.",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you join on multiple conditions, select columns from each side, and broadcast a small table?",
+        "a": "Adapted from page 15. Alias both sides to avoid ambiguous columns. Broadcasting is appropriate only when the smaller side fits in executor memory.\n\n```python\nfrom pyspark.sql.functions import col, broadcast\n\ndf1.join(df2, on=[\"col1\", \"col2\"], how=\"left\").show()\nleft_df = sales_df.alias(\"s\")\nright_df = customers_df.alias(\"c\")\njoined_df = left_df.join(\n    right_df,\n    (col(\"s.customer_id\") == col(\"c.customer_id\"))\n    & (col(\"s.region\") == col(\"c.region\")),\n    \"inner\",\n)\njoined_df.select(\"s.*\", col(\"c.state\"), col(\"c.town\")).show()\ndf1.join(broadcast(df2), on=\"id\", how=\"inner\").show()\n```",
+        "source": "Pyspark-Syntax.pdf"
+       }
+      ]
+     },
+     {
+      "name": "Dates & Timestamps",
+      "questions": [
+       {
+        "q": "How do you parse date and timestamp strings using custom formats?",
+        "a": "Adapted from pages 15-17. Match the pattern to the actual input; MM means month and mm means minute. Parse failures depend on Spark configuration and may raise errors in ANSI mode.\n\n```python\nfrom pyspark.sql.functions import to_date, to_timestamp\n\ndf = df.withColumn(\"date_iso\", to_date(\"date_str\", \"yyyy-MM-dd\"))\ndf = df.withColumn(\"date_named_month\", to_date(\"date_str\", \"dd-MMM-yyyy\"))\ndf = df.withColumn(\"date_us\", to_date(\"date_str\", \"MM/dd/yyyy\"))\ndf = df.withColumn(\"date_dotted\", to_date(\"date_str\", \"yyyy.MM.dd\"))\n\ndf = df.withColumn(\"ts_iso\", to_timestamp(\"timestamp_str\", \"yyyy-MM-dd HH:mm:ss\"))\ndf = df.withColumn(\"ts_named_month\", to_timestamp(\"timestamp_str\", \"dd-MMM-yyyy HH:mm:ss\"))\ndf = df.withColumn(\"ts_us\", to_timestamp(\"timestamp_str\", \"MM/dd/yyyy HH:mm:ss\"))\ndf = df.withColumn(\"ts_dotted\", to_timestamp(\"timestamp_str\", \"yyyy.MM.dd HH:mm:ss\"))\n```",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you format date and timestamp columns as strings?",
+        "a": "Adapted from pages 17-19. date_format returns a string, not a date or timestamp.\n\n```python\nfrom pyspark.sql.functions import date_format\n\ndf = df.withColumn(\"date_iso\", date_format(\"date_parsed\", \"yyyy-MM-dd\"))\ndf = df.withColumn(\"date_named_month\", date_format(\"date_parsed\", \"dd-MMM-yyyy\"))\ndf = df.withColumn(\"date_us\", date_format(\"date_parsed\", \"MM/dd/yyyy\"))\ndf = df.withColumn(\"date_day_first\", date_format(\"date_parsed\", \"dd/MM/yyyy\"))\ndf = df.withColumn(\"date_long\", date_format(\"date_parsed\", \"MMMM dd, yyyy\"))\ndf = df.withColumn(\"date_weekday\", date_format(\"date_parsed\", \"EEE, dd MMM yyyy\"))\ndf = df.withColumn(\"date_slashes\", date_format(\"date_parsed\", \"yyyy/MM/dd\"))\ndf = df.withColumn(\"date_dots\", date_format(\"date_parsed\", \"yyyy.MM.dd\"))\n\ndf = df.withColumn(\"ts_iso\", date_format(\"timestamp\", \"yyyy-MM-dd HH:mm:ss\"))\ndf = df.withColumn(\"ts_named_month\", date_format(\"timestamp\", \"dd-MMM-yyyy HH:mm:ss\"))\ndf = df.withColumn(\"ts_us\", date_format(\"timestamp\", \"MM/dd/yyyy HH:mm:ss\"))\ndf = df.withColumn(\"ts_day_first\", date_format(\"timestamp\", \"dd/MM/yyyy HH:mm:ss\"))\ndf = df.withColumn(\"ts_long\", date_format(\"timestamp\", \"MMMM dd, yyyy HH:mm:ss\"))\ndf = df.withColumn(\"ts_weekday\", date_format(\"timestamp\", \"EEE, dd MMM yyyy HH:mm:ss\"))\ndf = df.withColumn(\"ts_slashes\", date_format(\"timestamp\", \"yyyy/MM/dd HH:mm:ss\"))\ndf = df.withColumn(\"ts_dots\", date_format(\"timestamp\", \"yyyy.MM.dd HH:mm:ss\"))\n```",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you calculate date offsets, extract date parts, and find month boundaries?",
+        "a": "Adapted from pages 20-21. datediff(end, start) returns the day difference. dayofweek uses 1 for Sunday and 7 for Saturday.\n\n```python\nfrom pyspark.sql.functions import (\n    current_date, date_add, date_sub, datediff, add_months,\n    year, month, dayofmonth, dayofweek, weekofyear, trunc, next_day, last_day,\n)\n\ndf = df.withColumn(\"today\", current_date())\ndf = df.withColumn(\"date_plus_10\", date_add(\"date\", 10))\ndf = df.withColumn(\"date_minus_5\", date_sub(\"date\", 5))\ndf = df.withColumn(\"days_diff\", datediff(current_date(), \"date\"))\ndf = df.withColumn(\"plus_two_months\", add_months(\"date\", 2))\ndf = df.withColumn(\"year\", year(\"date\"))\ndf = df.withColumn(\"month\", month(\"date\"))\ndf = df.withColumn(\"day\", dayofmonth(\"date\"))\ndf = df.withColumn(\"day_of_week\", dayofweek(\"date\"))\ndf = df.withColumn(\"week_of_year\", weekofyear(\"date\"))\ndf = df.withColumn(\"month_start\", trunc(\"date\", \"MM\"))\ndf = df.withColumn(\"next_monday\", next_day(\"date\", \"Monday\"))\ndf = df.withColumn(\"month_end\", last_day(\"date\"))\n```",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you extract time parts and convert to and from Unix timestamps?",
+        "a": "Adapted from page 22. Unix timestamps use seconds since the epoch. from_unixtime returns a string; conversions depend on the session time zone.\n\n```python\nfrom pyspark.sql.functions import (\n    current_timestamp, hour, minute, second, unix_timestamp, from_unixtime,\n)\n\ndf = df.withColumn(\"now\", current_timestamp())\ndf = df.withColumn(\"hour\", hour(\"timestamp\"))\ndf = df.withColumn(\"minute\", minute(\"timestamp\"))\ndf = df.withColumn(\"second\", second(\"timestamp\"))\ndf = df.withColumn(\"epoch_seconds\", unix_timestamp(\"timestamp\"))\ndf = df.withColumn(\"readable_time\", from_unixtime(\"epoch_seconds\"))\n```",
+        "source": "Pyspark-Syntax.pdf"
+       }
+      ]
+     },
+     {
+      "name": "Math Functions",
+      "questions": [
+       {
+        "q": "How do you perform arithmetic on columns and constants?",
+        "a": "Adapted from pages 22-23. col is required when expressing column arithmetic. Handle zero divisors explicitly according to your data and Spark configuration.\n\n```python\nfrom pyspark.sql.functions import col\n\ndf = df.withColumn(\"sum\", col(\"col1\") + col(\"col2\"))\ndf = df.withColumn(\"difference\", col(\"col1\") - col(\"col2\"))\ndf = df.withColumn(\"product\", col(\"col1\") * col(\"col2\"))\ndf = df.withColumn(\"quotient\", col(\"col1\") / col(\"col2\"))\ndf = df.withColumn(\"sum_with_constant\", col(\"col1\") + 5)\ndf = df.withColumn(\"difference_with_constant\", col(\"col1\") - 5)\n```",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you use absolute value, rounding, floor, ceiling, exponent, logarithm, square root, and power?",
+        "a": "Adapted from page 24. These are Spark column functions, not Python scalar math functions. Ensure values are in the valid domain for log and sqrt.\n\n```python\nfrom pyspark.sql.functions import abs, round, floor, ceil, exp, log, sqrt, pow\n\ndf = df.withColumn(\"abs_value\", abs(\"value\"))\ndf = df.withColumn(\"rounded_value\", round(\"value\", 2))\ndf = df.withColumn(\"floor_value\", floor(\"value\"))\ndf = df.withColumn(\"ceil_value\", ceil(\"value\"))\ndf = df.withColumn(\"exp_value\", exp(\"value\"))\ndf = df.withColumn(\"log_value\", log(\"value\"))\ndf = df.withColumn(\"sqrt_value\", sqrt(\"value\"))\ndf = df.withColumn(\"pow_value\", pow(\"value\", 2))\n```",
+        "source": "Pyspark-Syntax.pdf"
+       }
+      ]
+     },
+     {
+      "name": "String Functions & Casting",
+      "questions": [
+       {
+        "q": "How do you concatenate strings, test substrings, change case, and measure length?",
+        "a": "Adapted from pages 25-26. Use lit for literal strings inside column functions. Column contains/startswith/endswith avoid depending on newer standalone equivalents.\n\n```python\nfrom pyspark.sql.functions import col, lit, concat, concat_ws, initcap, upper, lower, length\n\ndf = df.withColumn(\"combined\", concat(col(\"col1\"), col(\"col2\")))\ndf = df.withColumn(\"with_suffix\", concat(col(\"text\"), lit(\" !!!\")))\ndf = df.withColumn(\"full_name\", concat_ws(\" \", col(\"first_name\"), col(\"last_name\")))\ndf = df.withColumn(\"comma_name\", concat_ws(\", \", col(\"first_name\"), col(\"last_name\")))\ndf = df.withColumn(\"label\", concat_ws(\"\", lit(\"Name: \"), col(\"first_name\"), lit(\" \"), col(\"last_name\")))\ndf = df.withColumn(\"contains_world\", col(\"text\").contains(\"world\"))\ndf = df.withColumn(\"starts_hello\", col(\"text\").startswith(\"hello\"))\ndf = df.withColumn(\"ends_world\", col(\"text\").endswith(\"world\"))\ndf = df.withColumn(\"title_case\", initcap(\"text\"))\ndf = df.withColumn(\"upper_text\", upper(\"text\"))\ndf = df.withColumn(\"lower_text\", lower(\"text\"))\ndf = df.withColumn(\"text_length\", length(\"text\"))\n```",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you trim whitespace and pad strings on either side?",
+        "a": "Adapted from page 27. Padding specifies the total target length, not the number of characters to add. Strings longer than that length are truncated.\n\n```python\nfrom pyspark.sql.functions import trim, ltrim, rtrim, lpad, rpad\n\ndf = df.withColumn(\"trimmed_name\", trim(\"first_name\"))\ndf = df.withColumn(\"left_trimmed\", ltrim(\"first_name\"))\ndf = df.withColumn(\"right_trimmed\", rtrim(\"last_name\"))\ndf = df.withColumn(\"left_padded\", lpad(\"first_name\", 10, \" \"))\ndf = df.withColumn(\"right_padded\", rpad(\"last_name\", 10, \" \"))\ndf = df.withColumn(\"left_zeros\", lpad(\"first_name\", 10, \"0\"))\ndf = df.withColumn(\"right_zeros\", rpad(\"last_name\", 10, \"0\"))\n```\n\nFor John, lpad to length 10 with 0 gives 000000John.",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you extract substrings and split strings into parts?",
+        "a": "Adapted from page 28. substring starts at position 1; negative positions count from the end. Array indexing after split is zero-based. split uses a regular expression delimiter.\n\n```python\nfrom pyspark.sql.functions import col, substring, split\n\ndf = df.withColumn(\"first_name\", substring(\"full_name\", 1, 4))\ndf = df.withColumn(\"last_name\", substring(\"full_name\", 6, 3))\ndf = df.withColumn(\"age_text\", substring(\"full_name\", -2, 2))\ndf = df.withColumn(\"parts\", split(col(\"full_name\"), \"_\"))\ndf = df.withColumn(\"first_part\", col(\"parts\")[0])\ndf = df.withColumn(\"second_part\", col(\"parts\")[1])\ndf = df.withColumn(\"third_part\", col(\"parts\")[2])\n```\n\nFor John_Doe_30 the parts are John, Doe, and 30. Ensure the expected parts exist before indexing, especially in ANSI mode.",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you cast string, numeric, date, and timestamp columns to other types?",
+        "a": "Adapted from pages 28-29. Invalid casts can raise errors in ANSI mode; validate inputs rather than assuming they always become null.\n\n```python\nfrom pyspark.sql.functions import col\n\ndf = df.withColumn(\"int_parsed\", col(\"int_str\").cast(\"int\"))\ndf = df.withColumn(\"float_parsed\", col(\"float_str\").cast(\"float\"))\ndf = df.withColumn(\"double_parsed\", col(\"double_str\").cast(\"double\"))\ndf = df.withColumn(\"long_parsed\", col(\"long_str\").cast(\"long\"))\ndf = df.withColumn(\"int_to_str\", col(\"int_parsed\").cast(\"string\"))\ndf = df.withColumn(\"date_to_str\", col(\"date_parsed\").cast(\"string\"))\ndf = df.withColumn(\"timestamp_to_str\", col(\"timestamp_parsed\").cast(\"string\"))\n```",
+        "source": "Pyspark-Syntax.pdf"
+       }
+      ]
+     },
+     {
+      "name": "Window Functions",
+      "questions": [
+       {
+        "q": "How do you use row_number, rank, dense_rank, lag, lead, and cumulative window aggregates?",
+        "a": "Adapted from pages 29-30. Ranking and offset functions require ordering. Use a deterministic tie-breaker when row order matters. Partition-only aggregates do not need orderBy. An ordered aggregate's default frame includes peers with the same ordering value; use an explicit row frame for row-by-row totals.\n\n```python\nfrom pyspark.sql.window import Window\nfrom pyspark.sql.functions import col, row_number, rank, dense_rank, lag, lead, sum, avg\n\nordered = Window.partitionBy(\"department\").orderBy(col(\"salary\").desc())\ndf = df.withColumn(\"row_number\", row_number().over(ordered))\ndf = df.withColumn(\"rank\", rank().over(ordered))\ndf = df.withColumn(\"dense_rank\", dense_rank().over(ordered))\ndf = df.withColumn(\"previous_salary\", lag(\"salary\").over(ordered))\ndf = df.withColumn(\"next_salary\", lead(\"salary\").over(ordered))\n\nrunning = ordered.rowsBetween(Window.unboundedPreceding, Window.currentRow)\ndf = df.withColumn(\"running_total\", sum(\"salary\").over(running))\ndf = df.withColumn(\"cumulative_avg\", avg(\"salary\").over(running))\npartition = Window.partitionBy(\"department\")\ndf = df.withColumn(\"department_total\", sum(\"salary\").over(partition))\n```",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you define rolling and whole-partition windows with rowsBetween?",
+        "a": "Adapted from page 31, completing clipped frame boundaries. rowsBetween boundaries are inclusive offsets relative to the current row. These examples assume a unique id to break salary ties.\n\n```python\nfrom pyspark.sql.window import Window\nfrom pyspark.sql.functions import sum, avg, min, max, count\n\nordered = Window.partitionBy(\"department\").orderBy(\"salary\", \"id\")\ndf = df.withColumn(\"rolling_sum_last_2\", sum(\"salary\").over(ordered.rowsBetween(-2, 0)))\ndf = df.withColumn(\"moving_avg\", avg(\"salary\").over(ordered.rowsBetween(-1, 1)))\ndf = df.withColumn(\"rolling_min_next_2\", min(\"salary\").over(ordered.rowsBetween(0, 2)))\ndf = df.withColumn(\"running_max\", max(\"salary\").over(\n    ordered.rowsBetween(Window.unboundedPreceding, Window.currentRow)))\ndf = df.withColumn(\"total_rows\", count(\"*\").over(\n    ordered.rowsBetween(Window.unboundedPreceding, Window.unboundedFollowing)))\n```",
+        "source": "Pyspark-Syntax.pdf"
+       }
+      ]
+     },
+     {
+      "name": "Array Functions",
+      "questions": [
+       {
+        "q": "How do you create, size, sort, search, and index array columns?",
+        "a": "Adapted from pages 31-32. element_at uses 1-based indexing (negative indexes count from the end); getItem uses 0-based indexing.\n\n```python\nfrom pyspark.sql.functions import array, size, sort_array, array_contains, element_at, col\n\ndf = df.withColumn(\"combined_array\", array(\"col1\", \"col2\"))\ndf = df.withColumn(\"array_size\", size(\"tags\"))\ndf = df.withColumn(\"sorted_array\", sort_array(\"numbers\"))\ndf = df.withColumn(\"has_blue\", array_contains(\"colors\", \"blue\"))\ndf = df.withColumn(\"second_item\", element_at(\"letters\", 2))\ndf = df.withColumn(\"second_item_alt\", col(\"letters\").getItem(1))\n```\n\nValidate array lengths before indexing; out-of-range behavior depends on ANSI settings.",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you remove array elements, deduplicate arrays, and merge arrays?",
+        "a": "Adapted from page 33.\n\n```python\nfrom pyspark.sql.functions import array_remove, array_distinct, array_union\n\ndf = df.withColumn(\"no_twos\", array_remove(\"numbers\", 2))\ndf = df.withColumn(\"unique_numbers\", array_distinct(\"numbers\"))\ndf = df.withColumn(\"merged_array\", array_union(\"arr1\", \"arr2\"))\n```\n\nFor [1, 2, 2, 3], removing 2 gives [1, 3], and deduplicating gives [1, 2, 3]. array_union merges the two arrays without duplicate elements.",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you convert arrays to rows with explode and posexplode, and rows to arrays with collect_list and collect_set?",
+        "a": "Adapted from pages 33-34. posexplode adds a zero-based position column. explode drops null/empty arrays; use explode_outer if those input rows must be retained. Collected array ordering is not guaranteed after shuffles.\n\n```python\nfrom pyspark.sql.functions import explode, posexplode, collect_list, collect_set\n\ndf.withColumn(\"fruit\", explode(\"fruits\")).show()\ndf.select(\"id\", posexplode(\"fruits\").alias(\"pos\", \"fruit\")).show()\ndf.groupBy(\"cat\").agg(collect_list(\"val\").alias(\"val_array\")).show()\ndf.groupBy(\"cat\").agg(collect_set(\"val\").alias(\"unique_vals\")).show()\n```\n\nAn array [apple, banana] becomes two rows. collect_list retains duplicate values, while collect_set keeps unique values.",
+        "source": "Pyspark-Syntax.pdf"
+       }
+      ]
+     },
+     {
+      "name": "Spark SQL",
+      "questions": [
+       {
+        "q": "How do you query a DataFrame using a temporary view and Spark SQL?",
+        "a": "Adapted from pages 34-35. A temporary view is scoped to the SparkSession and does not persist the data.\n\n```python\ndf.createOrReplaceTempView(\"employees\")\nspark.sql(\"SELECT * FROM employees\").show()\nspark.sql(\"SELECT name, salary FROM employees\").show()\nspark.sql(\"SELECT * FROM employees WHERE salary > 50000\").show()\nspark.sql(\"SELECT department, AVG(salary) AS avg_salary FROM employees GROUP BY department\").show()\nspark.sql(\"SELECT * FROM employees ORDER BY salary DESC\").show()\nspark.sql(\"SELECT * FROM employees LIMIT 10\").show()\nspark.sql(\"\"\"\n    SELECT name, salary,\n        CASE WHEN salary > 50000 THEN 'High' ELSE 'Low' END AS salary_category\n    FROM employees\n\"\"\").show()\n```",
+        "source": "Pyspark-Syntax.pdf"
+       },
+       {
+        "q": "How do you pass a DataFrame into Spark SQL without registering a temporary view?",
+        "a": "Adapted from page 36. Spark 3.3+ supports DataFrame substitution using keyword arguments in SparkSession.sql. Spark Connect has different lazy-analysis behavior; avoid changing a referenced DataFrame/view before executing the query.\n\n```python\ncustomers_df = (spark.read.format(\"csv\").option(\"header\", \"true\")\n    .load(\"/samples/customers.csv\"))\nspark.sql(\"SELECT first_name FROM {customers}\", customers=customers_df).show()\n\norders_df = (spark.read.format(\"csv\").option(\"header\", \"true\")\n    .load(\"/samples/orders.csv\"))\nspark.sql(\"SELECT order_id FROM {orders}\", orders=orders_df).show()\n```",
+        "source": "Pyspark-Syntax.pdf"
+       }
+      ]
+     }
+    ]
+   },
+   {
     "name": "Fundamentals",
     "children": [
      {
