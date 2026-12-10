@@ -27,6 +27,14 @@ export function recordDeletion(keys: string[]) {
   localStorage.setItem(K.tomb, JSON.stringify(t))
 }
 
+export function clearDeletions(keys: string[]) {
+  if (!keys.length) return
+  const t = readTomb()
+  let changed = false
+  keys.forEach((k) => { if (k in t) { delete t[k]; changed = true } })
+  if (changed) localStorage.setItem(K.tomb, JSON.stringify(t))
+}
+
 export const topicKey = (t: Topic) => t.seedKey ?? t.id
 export const questionKey = (q: Question) => q.seedKey ?? q.id
 
@@ -98,10 +106,19 @@ async function applyRemote(remote: Payload) {
   // apply deletions made on other devices
   const doomed = [...local.values()].filter((q) => (tomb[questionKey(q)] ?? 0) >= q.updatedAt)
   if (doomed.length) await db.questions.bulkDelete(doomed.map((q) => q.id))
-  const deadTopics = (await db.topics.toArray()).filter((t) => tomb[topicKey(t)])
+  const allTopics = await db.topics.toArray()
+  const hasChildren = new Set(allTopics.map((t) => t.parentId))
+  const deadTopics = allTopics.filter((t) => tomb[topicKey(t)])
   for (const t of deadTopics) {
+    // keep a tombstoned folder alive while it still holds questions or sub-folders,
+    // otherwise re-seeded children would be orphaned and disappear from the sidebar
+    if (hasChildren.has(t.id)) continue
     if (!(await db.questions.where('topicId').equals(t.id).count())) await db.topics.delete(t.id)
   }
+  // a folder that survived is no longer deleted anywhere, so retire its marker
+  // instead of pulling it back from the gist on every sync
+  const survivors = (await db.topics.toArray()).map(topicKey).filter((k) => k in tomb)
+  clearDeletions(survivors)
 }
 
 export async function syncNow() {

@@ -15,7 +15,7 @@ class NotesDB extends Dexie {
   }
 }
 export const db = new NotesDB()
-import { questionKey, recordDeletion, topicKey } from './sync'
+import { clearDeletions, questionKey, recordDeletion, topicKey } from './sync'
 
 export const uid = () => crypto.randomUUID()
 
@@ -103,6 +103,14 @@ export async function loadSeed(seed: SeedTopic[], source = 'seed') {
       if (!topic) {
         topic = { id: uid(), name: n.name, parentId, order: await db.topics.where('parentId').equals(parentId).count(), seedKey: key }
         await db.topics.add(topic)
+      }
+      // the bundled seed is the source of truth for folders: drop any stale deletion
+      // marker so a re-seeded folder is not removed again by the next sync
+      clearDeletions([key])
+      // re-attach a folder that was orphaned when its parent was deleted
+      if (topic.parentId !== parentId) {
+        await db.topics.update(topic.id, { parentId })
+        topic = { ...topic, parentId }
       }
       const current = await db.questions.where('topicId').equals(topic.id).toArray()
       const existing = new Set(current.map((q) => q.seedKey))
