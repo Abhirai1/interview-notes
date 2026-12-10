@@ -95,6 +95,7 @@ export const removeDiagram = (q: Question, file: string) =>
 /* ---------- Seed ---------- */
 export async function loadSeed(seed: SeedTopic[], source = 'seed') {
   let added = 0
+  let backfilled = 0
   const walk = async (nodes: SeedTopic[], parentId: string, path: string) => {
     for (const n of nodes) {
       const key = `${path}/${n.name}`
@@ -103,13 +104,24 @@ export async function loadSeed(seed: SeedTopic[], source = 'seed') {
         topic = { id: uid(), name: n.name, parentId, order: await db.topics.where('parentId').equals(parentId).count(), seedKey: key }
         await db.topics.add(topic)
       }
-      const existing = new Set((await db.questions.where('topicId').equals(topic.id).toArray()).map((q) => q.seedKey))
+      const current = await db.questions.where('topicId').equals(topic.id).toArray()
+      const existing = new Set(current.map((q) => q.seedKey))
+      const bySeedKey = new Map(current.map((q) => [q.seedKey, q]))
       const now = Date.now()
       let order = await db.questions.where('topicId').equals(topic.id).count()
       const fresh: Question[] = []
       for (const sq of n.questions ?? []) {
         const sk = `${key}::${sq.q.slice(0, 120)}`
-        if (existing.has(sk)) continue
+        if (existing.has(sk)) {
+          // Seeded question already present: fill in a newly bundled answer only when
+          // the stored one is still blank, so user-written answers are never overwritten.
+          const prev = bySeedKey.get(sk)
+          if (prev && !prev.answer.trim() && sq.a?.trim()) {
+            await db.questions.update(prev.id, { answer: sq.a, updatedAt: Date.now() })
+            backfilled++
+          }
+          continue
+        }
         existing.add(sk)
         fresh.push({
           id: uid(), topicId: topic.id, question: sq.q, answer: sq.a ?? '', hints: sq.hints ?? [],
@@ -123,7 +135,7 @@ export async function loadSeed(seed: SeedTopic[], source = 'seed') {
     }
   }
   await walk(seed, '', '')
-  return added
+  return added + backfilled
 }
 
 /* ---------- Backup ---------- */
