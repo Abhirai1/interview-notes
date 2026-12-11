@@ -24,6 +24,7 @@ export interface Question {
   answer: string
   hints: string[]
   labels: Label[]
+  visited?: boolean
   difficulty: Difficulty | null
   imageIds: string[]
   diagrams?: string[]
@@ -67,6 +68,7 @@ export interface Filters {
   answer: 'any' | 'answered' | 'unanswered'
   hasHints: boolean
   hasImages: boolean
+  unvisited: boolean
 }
 export const EMPTY_FILTERS: Filters = {
   search: '',
@@ -75,5 +77,6 @@ export const EMPTY_FILTERS: Filters = {
   answer: 'any',
   hasHints: false,
   hasImages: false,
+  unvisited: false,
 }
 

@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { Star, Pencil, Trash2, Lightbulb, ChevronDown, Plus, Check } from 'lucide-react'
+import { Star, Pencil, Trash2, Lightbulb, ChevronDown, Plus, Check, Eye, EyeOff } from 'lucide-react'
 import { addDiagram, addImages, deleteQuestion, patchQuestion, removeDiagram } from '../db'
 import { ImageOff } from 'lucide-react'
 import { askConfirm } from './ConfirmHost'
 import { LABELS, type Difficulty, type Label, type Question } from '../types'
 import Attachments from './Attachments'
+import { isVisited, keepVisible } from '../visited'
 
 const HL = [
   { id: 'y', name: 'Key term', color: '#facc15' },
@@ -24,11 +25,27 @@ export default function QuestionCard({ q, crumb, color }: { q: Question; crumb?:
   const [draft, setDraft] = useState({ question: q.question, answer: q.answer, hints: q.hints })
   const revisit = q.labels.includes('revisit')
 
-  const toggleLabel = (l: Label) =>
-    patchQuestion(q.id, { labels: q.labels.includes(l) ? q.labels.filter((x) => x !== l) : [...q.labels, l] })
+  const visited = isVisited(q)
+
+  // any interaction (opening, labelling, editing) counts as a visit
+  const markVisited = () => {
+    if (visited) return
+    keepVisible.add(q.id)
+    patchQuestion(q.id, { visited: true })
+  }
+  const toggleVisited = () => {
+    keepVisible.add(q.id)
+    patchQuestion(q.id, { visited: !visited })
+  }
+
+  const toggleLabel = (l: Label) => {
+    keepVisible.add(q.id)
+    patchQuestion(q.id, { visited: true, labels: q.labels.includes(l) ? q.labels.filter((x) => x !== l) : [...q.labels, l] })
+  }
 
   const save = async () => {
-    await patchQuestion(q.id, { question: draft.question.trim() || 'Untitled', answer: draft.answer, hints: draft.hints.filter((h) => h.trim()) })
+    keepVisible.add(q.id)
+    await patchQuestion(q.id, { visited: true, question: draft.question.trim() || 'Untitled', answer: draft.answer, hints: draft.hints.filter((h) => h.trim()) })
     setEdit(false)
   }
 
@@ -79,20 +96,24 @@ export default function QuestionCard({ q, crumb, color }: { q: Question; crumb?:
   return (
     <article className={`card ${revisit ? 'is-revisit' : ''}`} style={color ? ({ '--cat': color } as React.CSSProperties) : undefined} onPaste={onPaste} onDrop={onDrop} onDragOver={(e) => e.preventDefault()}>
       <header className="card-head">
-        <button className="card-title" onClick={() => setOpen(!open)}>
+        <button className="card-title" onClick={() => { if (!open) markVisited(); setOpen(!open) }}>
           <ChevronDown size={16} className={open ? '' : 'rot-neg'} />
           <span>{q.question}</span>
         </button>
         <div className="card-tools">
+          <button className="icon-btn" title={visited ? 'Visited - click to mark unvisited' : 'Unvisited - click to mark visited'} onClick={toggleVisited}>
+            {visited ? <Eye size={16} /> : <EyeOff size={16} />}
+          </button>
           <button className={`icon-btn ${revisit ? 'starred' : ''}`} title="Mark for revisit" onClick={() => toggleLabel('revisit')}>
             <Star size={16} fill={revisit ? 'currentColor' : 'none'} />
           </button>
-          <button className="icon-btn" title="Edit" onClick={() => { setDraft({ question: q.question, answer: q.answer, hints: q.hints }); setEdit(true); setOpen(true) }}><Pencil size={15} /></button>
+          <button className="icon-btn" title="Edit" onClick={() => { setDraft({ question: q.question, answer: q.answer, hints: q.hints }); setEdit(true); setOpen(true); markVisited() }}><Pencil size={15} /></button>
           <button className="icon-btn" title="Delete" onClick={async () => { if (await askConfirm('Do you really want to delete this question?')) deleteQuestion(q.id) }}><Trash2 size={15} /></button>
         </div>
       </header>
 
       <div className="card-meta">
+        {!visited && <span className="tag new-tag">new</span>}
         {crumb && <span className="crumb"><i className="dot" />{crumb}</span>}
         {q.difficulty && <span className={`tag diff-${q.difficulty}`}>{q.difficulty}</span>}
         {q.labels.filter((l) => l !== 'revisit').map((l) => <span key={l} className={`tag lbl-${l}`}>{LABELS.find((x) => x.id === l)?.name}</span>)}

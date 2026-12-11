@@ -25,7 +25,7 @@ export default function Review({ queue, title, color, onClose }: { queue: Questi
 
   const rate = async (r: Rating) => {
     if (!q) return
-    await patchQuestion(q.id, grade(q, r))
+    await patchQuestion(q.id, { ...grade(q, r), visited: true })
     setTally((t) => ({ ...t, [r]: t[r] + 1 }))
     setI(i + 1)
     setReveal(false)

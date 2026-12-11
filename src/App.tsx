@@ -14,6 +14,7 @@ import FilterBar from './components/FilterBar'
 import QuestionCard from './components/QuestionCard'
 import { themeFor } from './theme'
 import { autoLabelDifficulty } from './difficulty'
+import { isVisited, keepVisible } from './visited'
 
 const loadAllSeeds = async () => {
   const [a, b] = await Promise.all([import('./data/seed.json'), import('./data/seed-docs.json')])
@@ -28,6 +29,7 @@ function matches(q: Question, f: Filters) {
   if (f.answer === 'unanswered' && q.answer.trim()) return false
   if (f.hasHints && !q.hints.length) return false
   if (f.hasImages && !q.imageIds.length) return false
+  if (f.unvisited && isVisited(q) && !keepVisible.has(q.id)) return false
   if (f.search) {
     const s = f.search.toLowerCase()
     if (!(q.question + ' ' + q.answer + ' ' + q.hints.join(' ')).toLowerCase().includes(s)) return false
@@ -47,7 +49,8 @@ export default function App() {
   const isMobile = () => window.matchMedia('(max-width: 768px)').matches
   const [navOpen, setNavOpen] = useState(() => (isMobile() ? false : localStorage.getItem('nav') !== 'closed'))
   const toggleNav = () => setNavOpen((o) => { if (!isMobile()) localStorage.setItem('nav', o ? 'closed' : 'open'); return !o })
-  const pickTopic = (id: string | null) => { setSelected(id); if (isMobile()) setNavOpen(false) }
+  const updateFilters = (f: Filters) => { keepVisible.clear(); setFilters(f) }
+  const pickTopic = (id: string | null) => { keepVisible.clear(); setSelected(id); if (isMobile()) setNavOpen(false) }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -103,6 +106,7 @@ export default function App() {
   const shown = inScope.filter((q) => matches(q, filters)).sort((a, b) => a.order - b.order || a.createdAt - b.createdAt)
 
   const masteredInScope = inScope.filter((q) => q.labels.includes('done')).length
+  const unvisitedInScope = inScope.filter((q) => !isVisited(q)).length
   const dueQueue = useMemo(
     () => inScope.filter((q) => isDue(q) && !q.labels.includes('done')).sort((a, b) => (a.due ?? 0) - (b.due ?? 0)),
     [inScope, review] // eslint-disable-line react-hooks/exhaustive-deps
@@ -110,7 +114,7 @@ export default function App() {
 
   const openQuestion = (q: Question) => {
     setSelected(q.topicId)
-    setFilters(EMPTY_FILTERS)
+    updateFilters(EMPTY_FILTERS)
     setTimeout(() => {
       const el = document.getElementById(`q-${q.id}`)
       el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -159,10 +163,10 @@ export default function App() {
         {inScope.length > 0 && (
           <div className="progress-strip" title={`${masteredInScope} of ${inScope.length} mastered`}>
             <div className="progress-track"><i style={{ width: `${(masteredInScope / inScope.length) * 100}%` }} /></div>
-            <span>{masteredInScope}/{inScope.length} mastered · {dueQueue.length} due</span>
+            <span>{masteredInScope}/{inScope.length} mastered · {dueQueue.length} due · {unvisitedInScope} unvisited</span>
           </div>
         )}
-        <FilterBar filters={filters} onChange={setFilters} shown={shown.length} total={inScope.length} />
+        <FilterBar filters={filters} onChange={updateFilters} shown={shown.length} total={inScope.length} />
         <div className="list">
           {shown.map((q) => <div id={`q-${q.id}`} key={q.id}><QuestionCard q={q} color={themeFor(q.topicId, topics)?.color} crumb={selected === q.topicId ? undefined : path(q.topicId)} /></div>)}
           {shown.length === 0 && <p className="empty">No questions match. {selected ? 'Use “+ Question” to add one.' : 'Add a topic in the sidebar to begin.'}</p>}
