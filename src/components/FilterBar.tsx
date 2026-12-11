@@ -29,11 +29,11 @@ export default function FilterBar({ filters, onChange, shown, total }: Props) {
           <button key={d} className={`chip diff-${d} ${filters.difficulty === d ? 'on' : ''}`} onClick={() => set({ difficulty: filters.difficulty === d ? 'any' : d })}>{d}</button>
         ))}
         <span className="sep" />
-        <button className={`chip ${filters.answer === 'unanswered' ? 'on' : ''}`} onClick={() => set({ answer: filters.answer === 'unanswered' ? 'any' : 'unanswered' })}>No answer</button>
-        <button className={`chip ${filters.answer === 'answered' ? 'on' : ''}`} onClick={() => set({ answer: filters.answer === 'answered' ? 'any' : 'answered' })}>Answered</button>
-        <button className={`chip ${filters.hasHints ? 'on' : ''}`} onClick={() => set({ hasHints: !filters.hasHints })}>Has hints</button>
-        <button className={`chip unvisited ${filters.unvisited ? 'on' : ''}`} onClick={() => set({ unvisited: !filters.unvisited })}>Unvisited</button>
-        <button className={`chip ${filters.hasImages ? 'on' : ''}`} onClick={() => set({ hasImages: !filters.hasImages })}>Has images</button>
+        <button className={`chip tint c-noanswer ${filters.answer === 'unanswered' ? 'on' : ''}`} onClick={() => set({ answer: filters.answer === 'unanswered' ? 'any' : 'unanswered' })}>No answer</button>
+        <button className={`chip tint c-answered ${filters.answer === 'answered' ? 'on' : ''}`} onClick={() => set({ answer: filters.answer === 'answered' ? 'any' : 'answered' })}>Answered</button>
+        <button className={`chip tint c-hints ${filters.hasHints ? 'on' : ''}`} onClick={() => set({ hasHints: !filters.hasHints })}>Has hints</button>
+        <button className={`chip tint c-unvisited ${filters.unvisited ? 'on' : ''}`} onClick={() => set({ unvisited: !filters.unvisited })}>Unvisited</button>
+        <button className={`chip tint c-images ${filters.hasImages ? 'on' : ''}`} onClick={() => set({ hasImages: !filters.hasImages })}>Has images</button>
         {dirty && <button className="chip clear" onClick={() => onChange(EMPTY_FILTERS)}><X size={12} /> Clear</button>}
       </div>
       <div className="count">{shown} of {total} questions</div>

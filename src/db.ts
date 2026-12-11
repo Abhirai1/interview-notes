@@ -96,9 +96,12 @@ export const removeDiagram = (q: Question, file: string) =>
 export async function loadSeed(seed: SeedTopic[], source = 'seed') {
   let added = 0
   let backfilled = 0
+  const liveTopics = new Set<string>()
+  const liveQuestions = new Set<string>()
   const walk = async (nodes: SeedTopic[], parentId: string, path: string) => {
     for (const n of nodes) {
       const key = `${path}/${n.name}`
+      liveTopics.add(key)
       let topic = await db.topics.where('seedKey').equals(key).first()
       if (!topic) {
         topic = { id: uid(), name: n.name, parentId, order: await db.topics.where('parentId').equals(parentId).count(), seedKey: key }
@@ -120,6 +123,7 @@ export async function loadSeed(seed: SeedTopic[], source = 'seed') {
       const fresh: Question[] = []
       for (const sq of n.questions ?? []) {
         const sk = `${key}::${sq.q.slice(0, 120)}`
+        liveQuestions.add(sk)
         if (existing.has(sk)) {
           // Seeded question already present: fill in a newly bundled answer only when
           // the stored one is still blank, so user-written answers are never overwritten.
@@ -143,7 +147,37 @@ export async function loadSeed(seed: SeedTopic[], source = 'seed') {
     }
   }
   await walk(seed, '', '')
+  await pruneStaleSeed(liveTopics, liveQuestions)
   return added + backfilled
+}
+
+// When the bundled folder layout changes, questions and folders from the old layout stay in
+// IndexedDB (and the gist). Remove the ones that are no longer bundled, unless the user
+// labelled/reviewed them. Deletions are recorded so other devices and the gist drop them too.
+async function pruneStaleSeed(liveTopics: Set<string>, liveQuestions: Set<string>) {
+  const stale = (await db.questions.toArray()).filter(
+    (q) => q.seedKey && !liveQuestions.has(q.seedKey) && !q.labels.length && !q.reps,
+  )
+  if (stale.length) {
+    recordDeletion(stale.map(questionKey))
+    await db.transaction('rw', db.questions, db.images, async () => {
+      await db.images.where('questionId').anyOf(stale.map((q) => q.id)).delete()
+      await db.questions.bulkDelete(stale.map((q) => q.id))
+    })
+  }
+  // drop stale folders bottom-up, but only once they hold nothing else
+  for (let changed = true; changed; ) {
+    changed = false
+    const topics = await db.topics.toArray()
+    const parents = new Set(topics.map((t) => t.parentId))
+    for (const t of topics) {
+      if (!t.seedKey || liveTopics.has(t.seedKey) || parents.has(t.id)) continue
+      if (await db.questions.where('topicId').equals(t.id).count()) continue
+      recordDeletion([topicKey(t)])
+      await db.topics.delete(t.id)
+      changed = true
+    }
+  }
 }
 
 /* ---------- Backup ---------- */

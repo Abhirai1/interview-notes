@@ -24,7 +24,6 @@ export interface Question {
   answer: string
   hints: string[]
   labels: Label[]
-  visited?: boolean
   difficulty: Difficulty | null
   imageIds: string[]
   diagrams?: string[]

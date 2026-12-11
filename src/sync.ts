@@ -101,8 +101,6 @@ async function applyRemote(remote: Payload) {
     const cur = local.get(rq.key)
     if (!cur) await db.questions.add({ ...rest, id: rq.seedKey ? uid() : rq.id, topicId })
     else if (rq.updatedAt > cur.updatedAt) await db.questions.update(cur.id, { ...rest, id: cur.id, topicId: cur.topicId })
-    // the visited flag only ever turns on from a remote copy; keep it without touching updatedAt
-    else if (rq.visited && cur.visited === undefined) await db.questions.update(cur.id, { visited: true })
   }
 
   // apply deletions made on other devices

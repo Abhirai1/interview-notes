@@ -248,4 +248,7 @@ kbd { font: inherit; font-size: 11px; padding: 1px 5px; border: 1px solid var(--
 .sync-msg { font-size: 13px; min-height: 18px; }
 
 .tag.new-tag { background: color-mix(in srgb, #2563eb 14%, transparent); color: #2563eb; font-weight: 600; }
-.chip.unvisited.on { background: #2563eb; border-color: #2563eb; color: #fff; }
+.c-noanswer { --c: #e11d48; } .c-answered { --c: #0d9488; } .c-hints { --c: #ca8a04; } .c-images { --c: #9333ea; } .c-unvisited { --c: #2563eb; }
+.chip.tint, .chip[class*='lbl-'], .chip[class*='diff-'] { color: var(--c); font-weight: 500; border-color: color-mix(in srgb, var(--c) 50%, var(--border)); background: color-mix(in srgb, var(--c) 10%, var(--panel)); }
+.chip.tint:hover, .chip[class*='lbl-']:hover, .chip[class*='diff-']:hover { background: color-mix(in srgb, var(--c) 20%, var(--panel)); color: var(--c); }
+.chip.tint.on:not([class*='lbl-']):not([class*='diff-']) { background: var(--c); border-color: var(--c); color: #fff; }
