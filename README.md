@@ -27,3 +27,8 @@ Bundled documents in `src/data/seed-docs.json` load automatically on startup wit
 `Pyspark-Syntax.pdf` (Spark Playground's cheat sheet), grouped by operation with Python code blocks
 and source-page references. Truncated snippets and misleading comments are corrected in the cards;
 Delta examples require Delta Lake, and version-specific APIs are noted.
+
+**Imported Docs > Question Banks > PySpark 100 Interview Questions** holds all 100 questions from the supplied
+`100 PySpark Interview Questions` PDF in 10 sections. Each card has a highlighted one-line summary, the
+explanation, a "Simple English" analogy, a ready interview answer and (where useful) a code example.
+Regenerate with `node scripts/add-pyspark100.cjs` (content lives in `scripts/pyspark100-part1.cjs` / `part2.cjs`).

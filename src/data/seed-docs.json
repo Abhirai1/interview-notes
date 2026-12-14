@@ -2316,6 +2316,561 @@
     "name": "Question Banks",
     "children": [
      {
+      "name": "PySpark 100 Interview Questions",
+      "children": [
+       {
+        "name": "1. PySpark and Spark Fundamentals",
+        "questions": [
+         {
+          "q": "Q1. What is PySpark, and when would you use it?",
+          "a": "> ⚡ **In one line:** PySpark is the [Python API for Apache Spark](#hl-y) - it lets Python code process big data in parallel on a cluster.\n\n### 📖 Explanation\n\nSpark does the heavy lifting on many machines. PySpark is how you talk to it from Python. Use it when the data, speed need or transformation complexity is too big for [one machine](#hl-g). For small data, [pandas](#hl-b) is simpler and often faster.\n\n### 🧩 Simple English\n\n> Imagine counting votes. One person can count 100 papers. For 10 million papers you hire 100 people and split the pile. Spark is the team, PySpark is you giving instructions in Python.\n\n### 🎯 Interview Answer\n\n\"PySpark is the Python interface to Apache Spark, a distributed engine. I use it when data outgrows a single machine. For small data I would use pandas because Spark adds overhead.\"\n\n**🔑 Keywords:** `Python API for Apache Spark` · `pandas`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q2. Explain the difference between Spark and PySpark.",
+          "a": "> ⚡ **In one line:** [Spark is the engine](#hl-y) (runs on the JVM); [PySpark is the Python door](#hl-y) into that engine.\n\n### 📖 Explanation\n\nSpark is the distributed processing platform. PySpark is its Python API. Your Python code [describes](#hl-g) the work; the JVM engine [executes](#hl-g) it. Data crosses the [Python <-> JVM boundary](#hl-b) only in some operations (for example Python UDFs).\n\n### 🧩 Simple English\n\n> Spark is the kitchen. PySpark is the waiter who takes your order in Python and passes it to the kitchen.\n\n### 🎯 Interview Answer\n\n\"Spark is the engine, written mostly in Scala/JVM. PySpark is the Python API. Most work stays inside the JVM, so DataFrame code is fast; only Python UDFs force data to cross into Python.\"\n\n**🔑 Keywords:** `Spark is the engine` · `PySpark is the Python door` · `Python <-> JVM boundary`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q3. What are the main components of a Spark application?",
+          "a": "> ⚡ **In one line:** [Driver](#hl-y) (the brain), [Executors](#hl-y) (the workers), [Cluster manager](#hl-y) (the resource allocator).\n\n### 📖 Explanation\n\nThe [driver](#hl-g) creates the SparkSession, builds the plan and schedules work. [Executors](#hl-g) run tasks on partitions and can cache data. The [cluster manager](#hl-g) (YARN, Kubernetes, standalone) gives out CPU and memory. Actions create [jobs](#hl-b), shuffles split jobs into [stages](#hl-b), and stages contain [tasks](#hl-b).\n\n### 🧩 Simple English\n\n> Driver = project manager. Executors = team members doing the work. Cluster manager = the office admin who gives desks and laptops.\n\n### 🎯 Interview Answer\n\n\"A Spark app has a driver that plans and schedules, executors that run tasks and cache data, and a cluster manager that allocates resources. Work is split into jobs, stages and tasks.\"\n\n**🔑 Keywords:** `Driver` · `Executors` · `Cluster manager` · `jobs` · `stages` · `tasks`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q4. What is a SparkSession?",
+          "a": "> ⚡ **In one line:** [SparkSession is the single entry point](#hl-y) for DataFrames, SQL and config.\n\n### 📖 Explanation\n\nWith one object you can read data, create DataFrames, run SQL and set runtime configs. In modern PySpark you create it with [SparkSession.builder.getOrCreate()](#hl-b). It replaced the older SQLContext/HiveContext.\n\n### 🧩 Simple English\n\n> It is the front door of your Spark house. You must enter through it before doing anything.\n\n### 🎯 Interview Answer\n\n\"SparkSession is the unified entry point in Spark 2+. I use getOrCreate() so I reuse an existing session instead of making duplicates.\"\n\n### 💻 Example\n\n```python\nfrom pyspark.sql import SparkSession\n\nspark = (SparkSession.builder\n         .appName(\"demo\")\n         .getOrCreate())\ndf = spark.read.parquet(\"/data/sales\")\n```\n\n**🔑 Keywords:** `SparkSession is the single entry point` · `SparkSession.builder.getOrCreate()`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q5. What is the difference between RDD and DataFrame?",
+          "a": "> ⚡ **In one line:** RDD = [low-level, no schema, no optimizer](#hl-y). DataFrame = [table with schema, optimized by Catalyst](#hl-y).\n\n### 📖 Explanation\n\nAn RDD is a raw distributed collection of objects; Spark does not understand what is inside, so it cannot optimize much. A DataFrame has named, typed columns, so [Catalyst](#hl-g) can push filters, prune columns and pick better joins. Prefer [DataFrames](#hl-b) for ETL; use RDDs only when you need low-level control.\n\n### 🧩 Simple English\n\n> RDD is a box of unlabeled items - Spark cannot peek inside. DataFrame is an Excel sheet with column names - Spark can plan smartly.\n\n### 🎯 Interview Answer\n\n\"DataFrames carry a schema and go through Catalyst and Tungsten, so they are usually faster and easier. I use RDDs only for unstructured data or custom partition logic.\"\n\n**🔑 Keywords:** `low-level, no schema, no optimizer` · `table with schema, optimized by Catalyst` · `DataFrames`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q6. What is a partition in Spark?",
+          "a": "> ⚡ **In one line:** A partition is a [chunk of data](#hl-y) processed by [one task at a time](#hl-y).\n\n### 📖 Explanation\n\nPartition count controls parallelism. [Too few](#hl-r) partitions leave cores idle. [Too many tiny](#hl-r) partitions create scheduling and small-file overhead. Aim for partitions of roughly 100-200 MB as a starting point.\n\n### 🧩 Simple English\n\n> A pizza cut into slices. Each friend (task) eats one slice at a time. Too few slices = some friends wait. Too many crumbs = more time cutting than eating.\n\n### 🎯 Interview Answer\n\n\"A partition is the unit of parallelism: one task processes one partition. I tune partition count so cores stay busy without creating tiny tasks.\"\n\n**🔑 Keywords:** `chunk of data` · `one task at a time`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q7. What is lazy evaluation?",
+          "a": "> ⚡ **In one line:** Transformations [only build a plan](#hl-y); an [action](#hl-y) triggers real execution.\n\n### 📖 Explanation\n\nfilter, select, join are transformations - nothing runs. count(), collect(), write() are actions - they trigger the job. This lets Spark [optimize the whole chain](#hl-g) before running it.\n\n### 🧩 Simple English\n\n> Like writing a shopping list first and shopping once, instead of walking to the store for each item.\n\n### 🎯 Interview Answer\n\n\"Spark is lazy: transformations build a DAG and only actions execute it. That lets Catalyst optimize the whole plan together.\"\n\n### 💻 Example\n\n```python\ndf2 = df.filter(\"amount > 100\").select(\"id\")   # nothing runs yet\ndf2.count()                                      # action -> job runs\n```\n\n**🔑 Keywords:** `only build a plan` · `action`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q8. What is the difference between a job, stage, and task?",
+          "a": "> ⚡ **In one line:** [Action -> Job -> Stages (split at shuffles) -> Tasks (one per partition)](#hl-y).\n\n### 📖 Explanation\n\nAn [action](#hl-g) triggers a [job](#hl-b). The job is cut into [stages](#hl-b) at shuffle boundaries. Each stage runs one [task](#hl-b) per partition. In an incident, open the Spark UI and find which stage and which tasks are slow.\n\n### 🧩 Simple English\n\n> Job = the whole project. Stage = a phase between big handovers (shuffles). Task = one worker doing one slice of work.\n\n### 🎯 Interview Answer\n\n\"An action creates a job; shuffles split it into stages; each stage has one task per partition. I debug by finding the slow stage in the Spark UI.\"\n\n**🔑 Keywords:** `Action -> Job -> Stages (split at shuffles) -> Tasks (one per partition)` · `job` · `stages` · `task`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q9. What is a DAG in Spark?",
+          "a": "> ⚡ **In one line:** A [Directed Acyclic Graph](#hl-y) of operations and their dependencies.\n\n### 📖 Explanation\n\nSpark's scheduler turns your transformations into a DAG. [Narrow dependencies](#hl-b) (map, filter) are pipelined together. [Shuffle dependencies](#hl-b) (groupBy, join) create stage boundaries.\n\n### 🧩 Simple English\n\n> A recipe flow-chart: step arrows go forward only, never in a loop. Spark reads the chart to decide what can run together.\n\n### 🎯 Interview Answer\n\n\"The DAG is the dependency graph of transformations. Spark uses it to form stages - narrow ops are pipelined, wide ops cause shuffles and new stages.\"\n\n**🔑 Keywords:** `Directed Acyclic Graph` · `Narrow dependencies` · `Shuffle dependencies`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q10. What is the role of the Catalyst optimizer?",
+          "a": "> ⚡ **In one line:** Catalyst [rewrites your query plan](#hl-y) to make it faster.\n\n### 📖 Explanation\n\nIt optimizes DataFrame/SQL plans: [predicate pushdown](#hl-g), [column pruning](#hl-g), expression simplification, and choosing physical operators like broadcast join. Inspect the result with [df.explain()](#hl-b).\n\n### 🧩 Simple English\n\n> A GPS for your query. You say where to go; Catalyst finds the quickest route.\n\n### 🎯 Interview Answer\n\n\"Catalyst is Spark SQL's optimizer. It applies rule-based and cost-based optimizations, and I check results with explain('formatted').\"\n\n### 💻 Example\n\n```python\ndf.filter(\"year = 2025\").select(\"id\", \"amt\").explain(\"formatted\")\n```\n\n**🔑 Keywords:** `rewrites your query plan` · `df.explain()`",
+          "source": "100 PySpark Interview Questions.pdf"
+         }
+        ]
+       },
+       {
+        "name": "2. DataFrames, Schemas and Transformations",
+        "questions": [
+         {
+          "q": "Q11. How do you create a DataFrame?",
+          "a": "> ⚡ **In one line:** Read from a source, create from Python data, or run SQL - and [define the schema](#hl-y) for production.\n\n### 📖 Explanation\n\nCommon ways: [spark.read](#hl-b) (files/tables), [spark.createDataFrame()](#hl-b) (local data) and [spark.sql()](#hl-b). [Schema inference](#hl-r) can be slow and inconsistent, so define or validate the schema in production.\n\n### 🧩 Simple English\n\n> Three doors into the same room: read a file, hand Spark a Python list, or ask with SQL.\n\n### 🎯 Interview Answer\n\n\"I mostly use spark.read with an explicit schema. createDataFrame is for tests, spark.sql for SQL-based sources.\"\n\n### 💻 Example\n\n```python\nfrom pyspark.sql.types import *\nschema = StructType([StructField(\"id\", IntegerType()), StructField(\"name\", StringType())])\ndf = spark.read.schema(schema).csv(\"/data/in\", header=True)\ndf2 = spark.createDataFrame([(1, \"A\")], schema)\n```\n\n**🔑 Keywords:** `define the schema` · `spark.read` · `spark.createDataFrame()` · `spark.sql()`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q12. What is the difference between select() and withColumn()?",
+          "a": "> ⚡ **In one line:** select() [chooses the output columns](#hl-y); withColumn() [adds or replaces one column](#hl-y) and keeps the rest.\n\n### 📖 Explanation\n\nFor many column changes, a single [select()](#hl-b) is clearer and lighter than chaining many [withColumn()](#hl-b) calls (each adds a projection to the plan).\n\n### 🧩 Simple English\n\n> select = \"give me only these columns.\" withColumn = \"keep everything, but add or fix this one.\"\n\n### 🎯 Interview Answer\n\n\"withColumn is great for one change. For many, I use one select with expressions - cleaner plan and easier to read.\"\n\n### 💻 Example\n\n```python\nfrom pyspark.sql.functions import col, upper\ndf.withColumn(\"name_u\", upper(\"name\"))\ndf.select(\"id\", upper(\"name\").alias(\"name_u\"))\n```\n\n**🔑 Keywords:** `chooses the output columns` · `adds or replaces one column` · `select()` · `withColumn()`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q13. How do you filter rows in PySpark?",
+          "a": "> ⚡ **In one line:** Use [filter() / where()](#hl-y) with Column expressions.\n\n### 📖 Explanation\n\nPrefer built-in Column expressions over Python loops or row-wise Python functions so Spark can optimize and push the filter down.\n\n### 🧩 Simple English\n\n> filter and where are twins - same thing, different names.\n\n### 🎯 Interview Answer\n\n\"I use filter/where with column expressions so Catalyst can push the predicate to the source.\"\n\n### 💻 Example\n\n```python\ndf.filter((col(\"status\") == \"ACTIVE\") & (col(\"amount\") > 100))\n```\n\n**🔑 Keywords:** `filter() / where()`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q14. How do you remove duplicate records?",
+          "a": "> ⚡ **In one line:** dropDuplicates() removes duplicates, but [it does not decide which row wins](#hl-y). For \"latest record\", use [row_number()](#hl-y).\n\n### 📖 Explanation\n\ndropDuplicates(subset) keeps an [arbitrary](#hl-b) row among duplicates. If the business wants the latest, use a window ordered by timestamp plus a tie-breaker, then keep row number 1.\n\n### 🧩 Simple English\n\n> If two people have the same name, dropDuplicates keeps \"someone\". If you want the newest one, you must say how to sort first.\n\n### 🎯 Interview Answer\n\n\"For exact duplicates I use dropDuplicates. For latest-per-key I use row_number over a window ordered by timestamp with a tie-breaker.\"\n\n### 💻 Example\n\n```python\nfrom pyspark.sql import Window\nfrom pyspark.sql.functions import row_number, col\nw = Window.partitionBy(\"id\").orderBy(col(\"ts\").desc(), col(\"seq\").desc())\nlatest = df.withColumn(\"rn\", row_number().over(w)).filter(\"rn = 1\").drop(\"rn\")\n```\n\n**🔑 Keywords:** `it does not decide which row wins` · `row_number()` · `arbitrary`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q15. How do you handle null values?",
+          "a": "> ⚡ **In one line:** Detect with [isNull()](#hl-y), then decide [per column](#hl-y) - drop, fill or derive; [do not blindly fill zeros](#hl-y).\n\n### 📖 Explanation\n\nTools: isNull/isNotNull, fillna, dropna, when/otherwise, coalesce. First decide whether null means [missing](#hl-g), [unknown](#hl-g) or [invalid](#hl-g). [Filling all nulls with 0 can corrupt financial results.](#hl-r)\n\n### 🧩 Simple English\n\n> An empty seat vs a seat with a zero-rupee note. They mean different things - do not treat them the same.\n\n### 🎯 Interview Answer\n\n\"I define null rules per field with the business. For example, null discount may mean zero, but null price should be rejected.\"\n\n### 💻 Example\n\n```python\ndf.fillna({\"discount\": 0}).filter(col(\"price\").isNotNull())\n```\n\n**🔑 Keywords:** `isNull()` · `per column` · `do not blindly fill zeros`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q16. What is the difference between null and an empty string?",
+          "a": "> ⚡ **In one line:** [Null = missing/unknown](#hl-y); [empty string = a real string with zero characters](#hl-y).\n\n### 📖 Explanation\n\nThey behave differently in filters, aggregations (count ignores nulls) and joins (null never equals null). Normalize source values deliberately before data-quality rules.\n\n### 🧩 Simple English\n\n> Null is \"no answer given\". Empty string is \"answer given: blank\".\n\n### 🎯 Interview Answer\n\n\"I normalize empty strings to null (or vice versa) in the bronze-to-silver step so downstream logic is consistent.\"\n\n### 💻 Example\n\n```python\nfrom pyspark.sql.functions import when, trim\ndf.withColumn(\"city\", when(trim(col(\"city\")) == \"\", None).otherwise(col(\"city\")))\n```\n\n**🔑 Keywords:** `Null = missing/unknown` · `empty string = a real string with zero characters`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q17. How do you cast a column to another data type?",
+          "a": "> ⚡ **In one line:** Use [col().cast()](#hl-y); for money use [DecimalType](#hl-y), not float.\n\n### 📖 Explanation\n\nFailed casts give null silently (unless ANSI mode), so [validate](#hl-b) failures and precision. Binary floating point has rounding errors, so use [decimal(18,2)](#hl-b) for financial values.\n\n### 🧩 Simple English\n\n> Floats are like a ruler with tiny measurement errors. Decimals are exact coins.\n\n### 🎯 Interview Answer\n\n\"I cast with explicit types, count rows that became null after casting as a data-quality check, and use decimal for money.\"\n\n### 💻 Example\n\n```python\ndf.withColumn(\"amount\", col(\"amount\").cast(\"decimal(18,2)\"))\n```\n\n**🔑 Keywords:** `col().cast()` · `DecimalType` · `validate` · `decimal(18,2)`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q18. How do you rename and drop columns?",
+          "a": "> ⚡ **In one line:** [withColumnRenamed()](#hl-y) to rename, [drop()](#hl-y) to remove; [explicitly select](#hl-y) the final schema.\n\n### 📖 Explanation\n\nIn evolving pipelines, selecting the exact output columns prevents new source fields from leaking into curated tables.\n\n### 🧩 Simple English\n\n> Rename = change the label. Drop = throw the column away. Final select = a guest list so uninvited columns cannot enter.\n\n### 🎯 Interview Answer\n\n\"I finish each stage with an explicit select so the output schema is a contract, not an accident.\"\n\n### 💻 Example\n\n```python\ndf.withColumnRenamed(\"cust_id\", \"customer_id\").drop(\"tmp\")\n```\n\n**🔑 Keywords:** `withColumnRenamed()` · `drop()` · `explicitly select`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q19. What is the difference between union() and unionByName()?",
+          "a": "> ⚡ **In one line:** union() matches columns by [position](#hl-y); unionByName() matches by [name](#hl-y).\n\n### 📖 Explanation\n\nIf column order differs, union() silently mixes data. Use [unionByName](#hl-b). [allowMissingColumns=True](#hl-b) fills missing columns with null, but check schema drift first.\n\n### 🧩 Simple English\n\n> Union = lining people up by seat number. UnionByName = matching by name tag. Name tags are safer.\n\n### 🎯 Interview Answer\n\n\"I default to unionByName because column order can change between sources.\"\n\n### 💻 Example\n\n```python\na.unionByName(b, allowMissingColumns=True)\n```\n\n**🔑 Keywords:** `position` · `name` · `unionByName` · `allowMissingColumns=True`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q20. How do you read and write CSV, JSON and Parquet?",
+          "a": "> ⚡ **In one line:** Use [spark.read.format().option().load()](#hl-y) and [df.write.mode().format().save()](#hl-y); prefer [Parquet](#hl-y) for analytics.\n\n### 📖 Explanation\n\nFor CSV set header and schema. Parquet is [columnar](#hl-g), compressed and supports column pruning and predicate pushdown. Write modes: [append, overwrite, ignore, error](#hl-b).\n\n### 🧩 Simple English\n\n> CSV is a plain paper list. Parquet is a smart filing cabinet with labeled drawers - you open only the drawers you need.\n\n### 🎯 Interview Answer\n\n\"Raw landing may be CSV/JSON, but I convert to Parquet or Delta for downstream because it is columnar and faster to query.\"\n\n### 💻 Example\n\n```python\ndf = spark.read.option(\"header\", True).schema(schema).csv(\"/in\")\ndf.write.mode(\"overwrite\").parquet(\"/out\")\n```\n\n**🔑 Keywords:** `spark.read.format().option().load()` · `df.write.mode().format().save()` · `Parquet` · `append, overwrite, ignore, error`",
+          "source": "100 PySpark Interview Questions.pdf"
+         }
+        ]
+       },
+       {
+        "name": "3. Joins, Aggregations and Window Functions",
+        "questions": [
+         {
+          "q": "Q21. What join types are available in PySpark?",
+          "a": "> ⚡ **In one line:** inner, left, right, full_outer, [left_semi](#hl-y), [left_anti](#hl-y) (and cross).\n\n### 📖 Explanation\n\nChoose by business meaning. [left_semi](#hl-b) keeps left rows that have a match; [left_anti](#hl-b) keeps left rows with no match. Neither returns right-side columns.\n\n### 🧩 Simple English\n\n> Inner = only matches. Left = everyone from the left, matches if any. Anti = \"who is missing?\"\n\n### 🎯 Interview Answer\n\n\"I choose the join by business semantics - e.g. left_anti to find source records missing from a dimension.\"\n\n### 💻 Example\n\n```python\norders.join(customers, \"cust_id\", \"left\")\n```\n\n**🔑 Keywords:** `left_semi` · `left_anti`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q22. How do you find records present in one DataFrame but missing from another?",
+          "a": "> ⚡ **In one line:** Use a [left_anti join](#hl-y) on the business key.\n\n### 📖 Explanation\n\nGreat for reconciliation, missing-dimension checks and incremental loads.\n\n### 🧩 Simple English\n\n> \"Show me everyone on list A who is NOT on list B.\"\n\n### 🎯 Interview Answer\n\n\"I use left_anti on the business key. It is clear and avoids the null pitfalls of NOT IN.\"\n\n### 💻 Example\n\n```python\nsource.join(target, \"policy_id\", \"left_anti\")\n```\n\n**🔑 Keywords:** `left_anti join`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q23. What is a broadcast join?",
+          "a": "> ⚡ **In one line:** Send a [small table to every executor](#hl-y) so the big table [does not shuffle](#hl-y).\n\n### 📖 Explanation\n\nUse [broadcast(small_df)](#hl-b) when one side is genuinely small. [Broadcasting a large table causes memory pressure or failures.](#hl-r) Spark can also auto-broadcast below [spark.sql.autoBroadcastJoinThreshold](#hl-b).\n\n### 🧩 Simple English\n\n> Instead of sending 1,000 students to the teacher's room, photocopy the teacher's small notes and give a copy to every student.\n\n### 🎯 Interview Answer\n\n\"For a big fact table and a small dimension, I broadcast the dimension - no shuffle on the big side. I verify size first.\"\n\n### 💻 Example\n\n```python\nfrom pyspark.sql.functions import broadcast\nbig.join(broadcast(small), \"key\")\n```\n\n**🔑 Keywords:** `small table to every executor` · `does not shuffle` · `broadcast(small_df)` · `spark.sql.autoBroadcastJoinThreshold`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q24. When would you use left_semi and left_anti joins?",
+          "a": "> ⚡ **In one line:** Semi = [exists](#hl-y); Anti = [does not exist](#hl-y).\n\n### 📖 Explanation\n\nThey express existence checks clearly and efficiently, and return only left columns (no duplicate rows from many-to-many matches).\n\n### 🧩 Simple English\n\n> Semi: \"Which of my customers placed an order?\" Anti: \"Which customers never ordered?\"\n\n### 🎯 Interview Answer\n\n\"Semi and anti are cleaner than join-then-filter, and they never multiply left rows.\"\n\n### 💻 Example\n\n```python\ncustomers.join(orders, \"cust_id\", \"left_semi\")\ncustomers.join(orders, \"cust_id\", \"left_anti\")\n```\n\n**🔑 Keywords:** `exists` · `does not exist`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q25. What causes duplicate rows after a join?",
+          "a": "> ⚡ **In one line:** The join key is [not unique](#hl-y) on one or both sides (many-to-many).\n\n### 📖 Explanation\n\nProfile key counts before joining, confirm the intended [grain](#hl-b), and dedupe or aggregate the dimension using an explicit business rule.\n\n### 🧩 Simple English\n\n> If two \"Rahul\" rows exist in the customer list, every order of Rahul appears twice.\n\n### 🎯 Interview Answer\n\n\"I check key uniqueness before joining and compare row counts before and after.\"\n\n### 💻 Example\n\n```python\ndim.groupBy(\"key\").count().filter(\"count > 1\").show()\n```\n\n**🔑 Keywords:** `not unique` · `grain`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q26. How do you calculate sum, count and average by group?",
+          "a": "> ⚡ **In one line:** [groupBy().agg()](#hl-y) with sum, count, avg.\n\n### 📖 Explanation\n\nGrouping often triggers a [shuffle](#hl-b). Filter early, select only needed columns, and watch for skew.\n\n### 🧩 Simple English\n\n> Sort the receipts into piles by customer, then add each pile.\n\n### 🎯 Interview Answer\n\n\"groupBy plus agg; I filter and project first to reduce shuffle volume.\"\n\n### 💻 Example\n\n```python\nfrom pyspark.sql.functions import sum, count, avg\ndf.groupBy(\"region\").agg(sum(\"amt\").alias(\"total\"), count(\"*\").alias(\"n\"), avg(\"amt\").alias(\"avg_amt\"))\n```\n\n**🔑 Keywords:** `groupBy().agg()` · `shuffle`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q27. What is a window function?",
+          "a": "> ⚡ **In one line:** Calculates across related rows [without collapsing](#hl-y) them into one row per group.\n\n### 📖 Explanation\n\nUse for ranking, running totals, lag/lead and latest-record selection. Define with [Window.partitionBy().orderBy()](#hl-b).\n\n### 🧩 Simple English\n\n> groupBy squashes a class into one summary row. A window lets every student keep their row and also see class info beside it.\n\n### 🎯 Interview Answer\n\n\"Window functions give group-aware values while keeping every row - ranking, running totals, lag/lead.\"\n\n**🔑 Keywords:** `without collapsing` · `Window.partitionBy().orderBy()`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q28. How do you get the latest record for each customer?",
+          "a": "> ⚡ **In one line:** [row_number()](#hl-y) over a window partitioned by customer, ordered by time [descending](#hl-y), keep [1](#hl-y).\n\n### 📖 Explanation\n\nAdd a [deterministic tie-breaker](#hl-b) in case timestamps tie.\n\n### 🧩 Simple English\n\n> Line up each customer's records newest first and take the first one.\n\n### 🎯 Interview Answer\n\n\"Partition by customer, order by event_ts desc then a tie-breaker, row_number, filter rn = 1.\"\n\n### 💻 Example\n\n```python\nw = Window.partitionBy(\"customer_id\").orderBy(col(\"event_ts\").desc(), col(\"id\").desc())\ndf.withColumn(\"rn\", row_number().over(w)).filter(\"rn = 1\")\n```\n\n**🔑 Keywords:** `row_number()` · `descending` · `1` · `deterministic tie-breaker`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q29. Explain row_number(), rank() and dense_rank().",
+          "a": "> ⚡ **In one line:** row_number = [unique](#hl-y); rank = [ties share, gaps follow](#hl-y); dense_rank = [ties share, no gaps](#hl-y).\n\n### 📖 Explanation\n\nScores 100, 90, 90, 80: row_number = 1,2,3,4. rank = 1,2,2,4. dense_rank = 1,2,2,3.\n\n### 🧩 Simple English\n\n> Race results: rank gives two silvers then skips bronze; dense_rank gives two silvers then bronze next.\n\n### 🎯 Interview Answer\n\n\"I pick based on whether ties should share a position and whether gaps matter.\"\n\n**🔑 Keywords:** `unique` · `ties share, gaps follow` · `ties share, no gaps`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q30. How do you calculate a running total?",
+          "a": "> ⚡ **In one line:** [sum().over(window)](#hl-y) with [rowsBetween(unboundedPreceding, currentRow)](#hl-y).\n\n### 📖 Explanation\n\nOrder must be deterministic, otherwise equal timestamps give ambiguous results.\n\n### 🧩 Simple English\n\n> Your bank balance after each transaction - add the new amount to everything before it.\n\n### 🎯 Interview Answer\n\n\"Window partitioned by account, ordered by transaction time, rows unbounded preceding to current row.\"\n\n### 💻 Example\n\n```python\nw = Window.partitionBy(\"account_id\").orderBy(\"txn_ts\").rowsBetween(Window.unboundedPreceding, Window.currentRow)\ndf.withColumn(\"running\", sum(\"amount\").over(w))\n```\n\n**🔑 Keywords:** `sum().over(window)` · `rowsBetween(unboundedPreceding, currentRow)`",
+          "source": "100 PySpark Interview Questions.pdf"
+         }
+        ]
+       },
+       {
+        "name": "4. Performance Tuning and Troubleshooting",
+        "questions": [
+         {
+          "q": "Q31. What is a shuffle, and why is it expensive?",
+          "a": "> ⚡ **In one line:** A shuffle [moves data across the network](#hl-y) between partitions.\n\n### 📖 Explanation\n\nCaused by joins, groupBy, distinct, repartition. Cost: disk writes, network transfer, serialization. Reduce by [filtering early](#hl-b), [selecting fewer columns](#hl-b), [broadcasting small tables](#hl-b).\n\n### 🧩 Simple English\n\n> Moving house is slow. Shuffle = every box gets re-delivered to a different house.\n\n### 🎯 Interview Answer\n\n\"Shuffle redistributes data across executors. It is the main cost in Spark, so I minimize it.\"\n\n**🔑 Keywords:** `moves data across the network` · `filtering early` · `selecting fewer columns` · `broadcasting small tables`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q32. What is the difference between repartition() and coalesce()?",
+          "a": "> ⚡ **In one line:** repartition = [full shuffle, balanced, can increase or decrease](#hl-y); coalesce = [merges partitions, no full shuffle, only decreases](#hl-y).\n\n### 📖 Explanation\n\ncoalesce may create [uneven partitions](#hl-b). Use repartition for balance or before a heavy join; coalesce to reduce output file count safely.\n\n### 🧩 Simple English\n\n> Repartition = reshuffle the whole deck. Coalesce = just stack nearby piles together.\n\n### 🎯 Interview Answer\n\n\"I use coalesce to reduce files at the end of a job and repartition when I need even distribution or a new key.\"\n\n### 💻 Example\n\n```python\ndf.repartition(200, \"key\")\ndf.coalesce(10)\n```\n\n**🔑 Keywords:** `full shuffle, balanced, can increase or decrease` · `merges partitions, no full shuffle, only decreases` · `uneven partitions`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q33. How do you identify a performance bottleneck?",
+          "a": "> ⚡ **In one line:** [Spark UI first](#hl-y): stage time, task time spread, shuffle, spill, GC, input size.\n\n### 📖 Explanation\n\nCompare the [slowest task vs median](#hl-b). Also check [explain('formatted')](#hl-b) and executor logs. Big gap = skew; high spill = memory pressure; high GC = too many objects.\n\n### 🧩 Simple English\n\n> Like a doctor: look at symptoms (UI metrics), then run tests (explain plan, logs).\n\n### 🎯 Interview Answer\n\n\"I open the Spark UI, find the slow stage, compare task durations, check shuffle and spill, then read the physical plan.\"\n\n**🔑 Keywords:** `Spark UI first` · `slowest task vs median` · `explain('formatted')`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q34. What is data skew?",
+          "a": "> ⚡ **In one line:** A few keys hold [most of the rows](#hl-y), so a few tasks run [much longer](#hl-y).\n\n### 📖 Explanation\n\nDetect: uneven task duration or input size. Fix: [salting](#hl-b), pre-aggregation, [broadcast](#hl-b), [AQE skew join](#hl-b).\n\n### 🧩 Simple English\n\n> One cashier has 500 customers; others have 5. The line is as slow as the busiest cashier.\n\n### 🎯 Interview Answer\n\n\"I confirm skew in the Spark UI, then use AQE skew handling, salting or broadcast depending on the case.\"\n\n**🔑 Keywords:** `most of the rows` · `much longer` · `salting` · `broadcast` · `AQE skew join`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q35. What is salting, and when would you use it?",
+          "a": "> ⚡ **In one line:** Add a [random suffix](#hl-y) to a hot key to spread it across partitions.\n\n### 📖 Explanation\n\nThe small side is replicated for each salt value. It reduces skew but [increases data volume and complexity](#hl-g) - use only after confirming skew.\n\n### 🧩 Simple English\n\n> Split one huge queue into several smaller queues for the same VIP customer.\n\n### 🎯 Interview Answer\n\n\"Salting splits hot keys into sub-keys. I use it only when AQE or broadcast cannot fix confirmed skew.\"\n\n### 💻 Example\n\n```python\nfrom pyspark.sql.functions import rand, floor, concat_ws, explode, array, lit\nn = 8\nbig = big.withColumn(\"salt\", floor(rand() * n)).withColumn(\"k\", concat_ws(\"_\", \"key\", \"salt\"))\nsmall = small.withColumn(\"salt\", explode(array(*[lit(i) for i in range(n)]))).withColumn(\"k\", concat_ws(\"_\", \"key\", \"salt\"))\nbig.join(small, \"k\")\n```\n\n**🔑 Keywords:** `random suffix`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q36. What is Adaptive Query Execution (AQE)?",
+          "a": "> ⚡ **In one line:** AQE [re-optimizes at runtime](#hl-y) using real statistics.\n\n### 📖 Explanation\n\nIt can [coalesce shuffle partitions](#hl-g), [handle skewed joins](#hl-g) and [switch to broadcast join](#hl-g). Check [spark.sql.adaptive.enabled](#hl-b) and the final plan in the UI.\n\n### 🧩 Simple English\n\n> A GPS that re-routes when it sees live traffic, instead of only trusting the plan made at the start.\n\n### 🎯 Interview Answer\n\n\"AQE adjusts the plan using runtime stats - fewer tiny partitions, better join strategies, skew handling. It is on by default in recent versions.\"\n\n**🔑 Keywords:** `re-optimizes at runtime` · `spark.sql.adaptive.enabled`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q37. How do you optimize a slow join?",
+          "a": "> ⚡ **In one line:** [Check keys and skew, reduce data first, broadcast if small, read the plan.](#hl-y)\n\n### 📖 Explanation\n\nFilter and select before joining, keep stats fresh, check key cardinality. [Do not force hints without measuring.](#hl-r)\n\n### 🧩 Simple English\n\n> Shrink both piles before matching them.\n\n### 🎯 Interview Answer\n\n\"I check row counts, key uniqueness and skew, trim columns and rows, consider broadcast, and verify with the physical plan.\"\n\n**🔑 Keywords:** `Check keys and skew, reduce data first, broadcast if small, read the plan.`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q38. What is predicate pushdown?",
+          "a": "> ⚡ **In one line:** Push [filters to the data source](#hl-y) so less data is read.\n\n### 📖 Explanation\n\nWorks well with Parquet/ORC/Delta and JDBC. Confirm in the plan ([PushedFilters](#hl-b)) and input-size metrics - not every expression pushes down.\n\n### 🧩 Simple English\n\n> Ask the librarian for only the red books instead of carrying all books home and sorting there.\n\n### 🎯 Interview Answer\n\n\"Pushdown reduces I/O by letting the source filter first. I confirm it in explain().\"\n\n**🔑 Keywords:** `filters to the data source` · `PushedFilters`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q39. What is partition pruning?",
+          "a": "> ⚡ **In one line:** Skip [folders](#hl-y) that cannot match the filter.\n\n### 📖 Explanation\n\nData partitioned by e.g. [event_date](#hl-b) lets Spark read only matching directories. [Wrapping the partition column in a function can prevent pruning.](#hl-r)\n\n### 🧩 Simple English\n\n> Looking only in the \"March\" drawer, not every drawer.\n\n### 🎯 Interview Answer\n\n\"I filter directly on the partition column so Spark reads only needed partitions.\"\n\n### 💻 Example\n\n```python\ndf.filter(col(\"event_date\") == \"2025-01-01\")   # good\n# avoid: df.filter(year(col(\"event_date\")) == 2025)\n```\n\n**🔑 Keywords:** `folders` · `event_date`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q40. How do you reduce the small-files problem?",
+          "a": "> ⚡ **In one line:** Write [fewer, larger files](#hl-y) and [compact](#hl-y) old ones.\n\n### 📖 Explanation\n\nSmall files add listing, metadata and scheduling overhead. Control output partitions, compact (Delta OPTIMIZE), and avoid one tiny file per key or micro-batch.\n\n### 🧩 Simple English\n\n> A thousand tiny notes take longer to read than one proper page.\n\n### 🎯 Interview Answer\n\n\"I control partitions before write, compact periodically, and target roughly 128 MB to 1 GB files.\"\n\n**🔑 Keywords:** `fewer, larger files` · `compact`",
+          "source": "100 PySpark Interview Questions.pdf"
+         }
+        ]
+       },
+       {
+        "name": "5. Data Engineering and ETL Scenarios",
+        "questions": [
+         {
+          "q": "Q41. How would you design an incremental load in PySpark?",
+          "a": "> ⚡ **In one line:** Read only [new/changed records](#hl-y) using a [watermark](#hl-y), then [merge](#hl-y); save the watermark [after commit](#hl-y).\n\n### 📖 Explanation\n\nSteps: read changes -> validate -> dedupe by key and change time -> merge/overwrite affected scope -> update watermark only on success.\n\n### 🧩 Simple English\n\n> Only fetch the new mail since you last checked, and note the time after you've handled it.\n\n### 🎯 Interview Answer\n\n\"I track a high-water mark, load only changes, dedupe, merge, and advance the watermark only after a successful commit.\"\n\n**🔑 Keywords:** `new/changed records` · `watermark` · `merge` · `after commit`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q42. How do you implement an upsert?",
+          "a": "> ⚡ **In one line:** Use [MERGE](#hl-y) on a table format like [Delta Lake](#hl-y).\n\n### 📖 Explanation\n\nPlain Parquet has no row-level transactional merge. Define match keys and update/insert rules.\n\n### 🧩 Simple English\n\n> Update if the person exists, add if new.\n\n### 🎯 Interview Answer\n\n\"Upserts need transactional storage; I use Delta MERGE with the business key.\"\n\n### 💻 Example\n\n```python\nfrom delta.tables import DeltaTable\nt = DeltaTable.forPath(spark, \"/lake/silver/policy\")\n(t.alias(\"t\").merge(upd.alias(\"s\"), \"t.id = s.id\")\n  .whenMatchedUpdateAll().whenNotMatchedInsertAll().execute())\n```\n\n**🔑 Keywords:** `MERGE` · `Delta Lake`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q43. How do you handle late-arriving data?",
+          "a": "> ⚡ **In one line:** Define an [allowed lateness window](#hl-y) and [reprocess](#hl-y) affected data safely.\n\n### 📖 Explanation\n\nOptions: reprocess a rolling date range, event-time watermark in streaming, or update affected partitions. Make it [idempotent](#hl-b).\n\n### 🧩 Simple English\n\n> A parcel arrives after the cut-off - you need a rule for adding it to yesterday's report.\n\n### 🎯 Interview Answer\n\n\"I set a lateness window, reprocess the last N days or use watermarks, and keep the pipeline idempotent.\"\n\n**🔑 Keywords:** `allowed lateness window` · `reprocess` · `idempotent`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q44. How do you handle schema evolution?",
+          "a": "> ⚡ **In one line:** Compare to the [expected contract](#hl-y), classify [additive vs breaking](#hl-y), apply an [approved policy](#hl-y).\n\n### 📖 Explanation\n\nLog unexpected fields/type changes. [Do not silently accept incompatible changes in curated tables.](#hl-r)\n\n### 🧩 Simple English\n\n> If a form adds a new box, ok. If a box changes from number to text, stop and ask.\n\n### 🎯 Interview Answer\n\n\"Additive changes may be allowed; breaking changes fail or quarantine with an alert.\"\n\n**🔑 Keywords:** `expected contract` · `additive vs breaking` · `approved policy`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q45. What is an idempotent data pipeline?",
+          "a": "> ⚡ **In one line:** Running it [twice gives the same result](#hl-y) - no duplicates.\n\n### 📖 Explanation\n\nAchieved with deterministic keys, dedupe, transactional writes or partition overwrite, and careful checkpoints.\n\n### 🧩 Simple English\n\n> Pressing the lift button 5 times is the same as once.\n\n### 🎯 Interview Answer\n\n\"Idempotency makes retries and replays safe - I use merge or partition replacement.\"\n\n**🔑 Keywords:** `twice gives the same result`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q46. How do you build data-quality checks?",
+          "a": "> ⚡ **In one line:** Validate [required, type, range, unique, referential, business rules](#hl-y); [quarantine](#hl-y) rejects.\n\n### 📖 Explanation\n\nCapture rejected rows with reason codes, publish metrics, set thresholds to fail or quarantine.\n\n### 🧩 Simple English\n\n> A security check at the airport: bad items go to a separate tray with a reason slip.\n\n### 🎯 Interview Answer\n\n\"I run rule checks, store rejects with reasons, and fail the batch when thresholds are breached.\"\n\n**🔑 Keywords:** `required, type, range, unique, referential, business rules` · `quarantine`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q47. How would you reconcile source and target data?",
+          "a": "> ⚡ **In one line:** Compare [counts, key counts, sums, date ranges, hashes](#hl-y) at the same grain; [anti join](#hl-y) for missing keys.\n\n### 📖 Explanation\n\nAccount for legitimate timing differences and transformation rules.\n\n### 🧩 Simple English\n\n> Count the stock on the shelf and in the ledger; if different, find which items are missing.\n\n### 🎯 Interview Answer\n\n\"I reconcile row counts, key sets and totals, then drill down with anti joins.\"\n\n**🔑 Keywords:** `counts, key counts, sums, date ranges, hashes` · `anti join`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q48. How do you process a very large CSV file?",
+          "a": "> ⚡ **In one line:** Distributed read with [explicit schema](#hl-y), [prune](#hl-y), [filter early](#hl-y), write [Parquet](#hl-y); [never collect()](#hl-y).\n\n### 📖 Explanation\n\nAvoid driver-side processing; tune input partitions to the cluster.\n\n### 🧩 Simple English\n\n> Cut the big book into chapters and give one to each reader.\n\n### 🎯 Interview Answer\n\n\"Explicit schema, select needed columns, filter early, write columnar output.\"\n\n**🔑 Keywords:** `explicit schema` · `prune` · `filter early` · `Parquet` · `never collect()`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q49. How do you manage bad records?",
+          "a": "> ⚡ **In one line:** Choose [PERMISSIVE / DROPMALFORMED / FAILFAST](#hl-y) deliberately and [quarantine](#hl-y) bad rows.\n\n### 📖 Explanation\n\nCapture corrupt-record details, source file and batch metadata. Monitor reject rates; [never silently drop data.](#hl-r)\n\n### 🧩 Simple English\n\n> Put damaged parcels in a separate room with a note, instead of throwing them away.\n\n### 🎯 Interview Answer\n\n\"I use permissive mode with a corrupt-record column, store rejects, and alert on reject rate.\"\n\n### 💻 Example\n\n```python\nspark.read.option(\"mode\", \"PERMISSIVE\").option(\"columnNameOfCorruptRecord\", \"_bad\").schema(schema).json(\"/in\")\n```\n\n**🔑 Keywords:** `PERMISSIVE / DROPMALFORMED / FAILFAST` · `quarantine`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q50. How would you design a bronze-silver-gold pipeline?",
+          "a": "> ⚡ **In one line:** [Bronze = raw, Silver = clean, Gold = business-ready](#hl-y).\n\n### 📖 Explanation\n\nBronze keeps raw traceable data; silver standardizes, validates, dedupes; gold has aggregates or dimensional models. Keep lineage, audit columns and replay capability.\n\n### 🧩 Simple English\n\n> Bronze = raw vegetables, Silver = washed and cut, Gold = cooked dish ready to serve.\n\n### 🎯 Interview Answer\n\n\"Medallion layers separate raw capture, cleansing and consumption, with lineage and replay across them.\"\n\n**🔑 Keywords:** `Bronze = raw, Silver = clean, Gold = business-ready`",
+          "source": "100 PySpark Interview Questions.pdf"
+         }
+        ]
+       },
+       {
+        "name": "6. Python, UDFs and Execution Boundaries",
+        "questions": [
+         {
+          "q": "Q51. What is a Python UDF?",
+          "a": "> ⚡ **In one line:** A [custom Python function](#hl-y) applied to Spark columns - but usually [slower](#hl-y) than built-ins.\n\n### 📖 Explanation\n\nData must cross the [JVM <-> Python](#hl-b) boundary and Catalyst cannot see inside the function. Prefer built-in Spark SQL functions where possible.\n\n### 🧩 Simple English\n\n> Like asking a translator to read every sentence aloud one by one - slower than a native speaker.\n\n### 🎯 Interview Answer\n\n\"I use a UDF only when no built-in expression can do the job.\"\n\n### 💻 Example\n\n```python\nfrom pyspark.sql.functions import udf\nfrom pyspark.sql.types import StringType\n@udf(StringType())\ndef tag(x): return f\"id-{x}\"\ndf.withColumn(\"t\", tag(\"id\"))\n```\n\n**🔑 Keywords:** `custom Python function` · `slower` · `JVM <-> Python`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q52. Why should built-in functions be preferred over Python UDFs?",
+          "a": "> ⚡ **In one line:** Built-ins are [visible to Catalyst](#hl-y), optimized, code-generated and run inside the JVM.\n\n### 📖 Explanation\n\nA Python UDF is a [black box](#hl-b) and adds serialization overhead.\n\n### 🧩 Simple English\n\n> Built-in = native language. UDF = translator in the middle.\n\n### 🎯 Interview Answer\n\n\"Built-ins get optimization and codegen; UDFs do not, so I avoid them unless necessary.\"\n\n**🔑 Keywords:** `visible to Catalyst` · `black box`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q53. What is a Pandas UDF?",
+          "a": "> ⚡ **In one line:** A UDF that moves data in [batches using Apache Arrow](#hl-y) and works on pandas objects.\n\n### 📖 Explanation\n\nFaster than row-at-a-time UDFs for many workloads, but [memory, batch size and type compatibility](#hl-g) still matter.\n\n### 🧩 Simple English\n\n> Translate a whole page at once instead of word by word.\n\n### 🎯 Interview Answer\n\n\"Pandas UDFs vectorize via Arrow, so they beat normal Python UDFs, though built-ins still win.\"\n\n### 💻 Example\n\n```python\nimport pandas as pd\nfrom pyspark.sql.functions import pandas_udf\n@pandas_udf(\"double\")\ndef plus_tax(s: pd.Series) -> pd.Series:\n    return s * 1.18\n```\n\n**🔑 Keywords:** `batches using Apache Arrow`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q54. What is the difference between map() and mapPartitions()?",
+          "a": "> ⚡ **In one line:** map = [per element](#hl-y); mapPartitions = [once per partition](#hl-y).\n\n### 📖 Explanation\n\nmapPartitions can [reuse expensive resources](#hl-g) (e.g. a DB connection) within a partition. Both are [RDD APIs](#hl-b); prefer built-ins for DataFrames.\n\n### 🧩 Simple English\n\n> Opening the shop door once per day vs once per customer.\n\n### 🎯 Interview Answer\n\n\"mapPartitions amortizes setup cost per partition; for DataFrames I prefer native expressions.\"\n\n**🔑 Keywords:** `per element` · `once per partition` · `RDD APIs`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q55. Why is collect() dangerous on a large DataFrame?",
+          "a": "> ⚡ **In one line:** It [pulls all rows to the driver](#hl-y) and can [crash it](#hl-y).\n\n### 📖 Explanation\n\nUse [show()](#hl-b), [limit()](#hl-b) before collect, or write results to storage.\n\n### 🧩 Simple English\n\n> Pouring a swimming pool into a bucket.\n\n### 🎯 Interview Answer\n\n\"I never collect unbounded data; I limit, sample or write to storage.\"\n\n**🔑 Keywords:** `pulls all rows to the driver` · `crash it` · `show()` · `limit()`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q56. What does toPandas() do, and when is it safe?",
+          "a": "> ⚡ **In one line:** Collects to the driver as a [local pandas DataFrame](#hl-y) - safe only for [small results](#hl-y).\n\n### 📖 Explanation\n\nArrow speeds transfer but does not remove the memory limit.\n\n### 🧩 Simple English\n\n> Bringing the data home on your laptop - only fine if it fits.\n\n### 🎯 Interview Answer\n\n\"I use toPandas only after aggregation or limit, when the result is known to be small.\"\n\n**🔑 Keywords:** `local pandas DataFrame` · `small results`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q57. What is serialization overhead?",
+          "a": "> ⚡ **In one line:** The cost of [converting data/functions to bytes and back](#hl-y) when moving them.\n\n### 📖 Explanation\n\nPython UDFs and RDD transformations pay this often. Reduce Python/JVM crossings and use native expressions.\n\n### 🧩 Simple English\n\n> Packing and unpacking boxes for every delivery.\n\n### 🎯 Interview Answer\n\n\"I limit data crossing boundaries and prefer native functions and Kryo/Arrow where relevant.\"\n\n**🔑 Keywords:** `converting data/functions to bytes and back`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q58. How do you avoid driver memory issues?",
+          "a": "> ⚡ **In one line:** [Keep work distributed](#hl-y); avoid collect, toPandas and big local lists.\n\n### 📖 Explanation\n\nWrite intermediate results to storage and size the driver properly. Check driver logs and memory metrics.\n\n### 🧩 Simple English\n\n> Do not make the manager carry all the boxes - let the workers do it.\n\n### 🎯 Interview Answer\n\n\"I keep computation on executors and only bring tiny results to the driver.\"\n\n**🔑 Keywords:** `Keep work distributed`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q59. How do you pass configuration and secrets securely?",
+          "a": "> ⚡ **In one line:** Use a [secret manager / managed identity](#hl-y); [never hard-code](#hl-y) credentials.\n\n### 📖 Explanation\n\nDo not put secrets in notebooks, code, logs or job arguments. Restrict access and rotate.\n\n### 🧩 Simple English\n\n> Do not write your ATM PIN on the card.\n\n### 🎯 Interview Answer\n\n\"Secrets come from Key Vault or a managed identity, never from code or logs.\"\n\n**🔑 Keywords:** `secret manager / managed identity` · `never hard-code`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q60. How do you test PySpark transformations?",
+          "a": "> ⚡ **In one line:** Small [deterministic DataFrames with explicit schemas](#hl-y); assert rows, values, nulls and schema.\n\n### 📖 Explanation\n\nCover edge cases: duplicates, null keys, malformed input, timestamp ties. Separate transformation logic from orchestration.\n\n### 🧩 Simple English\n\n> Test the recipe with a tiny pot before cooking for 500.\n\n### 🎯 Interview Answer\n\n\"Transformations are pure functions that take and return DataFrames, so I unit-test them with tiny fixtures in pytest.\"\n\n**🔑 Keywords:** `deterministic DataFrames with explicit schemas`",
+          "source": "100 PySpark Interview Questions.pdf"
+         }
+        ]
+       },
+       {
+        "name": "7. Storage, File Formats and Partitioning",
+        "questions": [
+         {
+          "q": "Q61. Why is Parquet commonly used in data lakes?",
+          "a": "> ⚡ **In one line:** [Columnar, compressed, with metadata](#hl-y) - reads only needed columns.\n\n### 📖 Explanation\n\nSupports column pruning and predicate pushdown; usually much more efficient than CSV or JSON for analytics.\n\n### 🧩 Simple English\n\n> Read only the \"price\" column instead of the whole spreadsheet.\n\n### 🎯 Interview Answer\n\n\"Parquet is columnar and compressed, so analytics scans less data.\"\n\n**🔑 Keywords:** `Columnar, compressed, with metadata`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q62. Parquet versus ORC: what would you consider?",
+          "a": "> ⚡ **In one line:** Both are columnar; pick by [ecosystem, interoperability, workload](#hl-y) and [benchmark](#hl-y).\n\n### 📖 Explanation\n\nDo not assume one always wins.\n\n### 🧩 Simple English\n\n> Two good cars - choose by your road.\n\n### 🎯 Interview Answer\n\n\"Parquet is more universal; ORC is strong in Hive. I benchmark on real queries.\"\n\n**🔑 Keywords:** `ecosystem, interoperability, workload` · `benchmark`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q63. What is partitioned data storage?",
+          "a": "> ⚡ **In one line:** Data stored in [folders by column value](#hl-y) (date, region).\n\n### 📖 Explanation\n\nFilters on partition columns scan less data. [Avoid high-cardinality partition columns.](#hl-r)\n\n### 🧩 Simple English\n\n> Files filed by month and year.\n\n### 🎯 Interview Answer\n\n\"I partition by low-cardinality columns that queries filter on, usually date.\"\n\n### 💻 Example\n\n```python\ndf.write.partitionBy(\"event_date\").parquet(\"/out\")\n```\n\n**🔑 Keywords:** `folders by column value`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q64. What is the difference between partitioning data and repartitioning a DataFrame?",
+          "a": "> ⚡ **In one line:** partitionBy = [how files are laid out on disk](#hl-y); repartition = [how data is split in memory during execution](#hl-y).\n\n### 📖 Explanation\n\nDifferent problems: storage layout vs execution parallelism (and may shuffle).\n\n### 🧩 Simple English\n\n> Folder structure vs how workers share the work.\n\n### 🎯 Interview Answer\n\n\"partitionBy is a write layout; repartition is runtime parallelism.\"\n\n**🔑 Keywords:** `how files are laid out on disk` · `how data is split in memory during execution`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q65. How do you choose partition columns for a lake table?",
+          "a": "> ⚡ **In one line:** [Frequently filtered, manageable cardinality, even distribution](#hl-y) - often date.\n\n### 📖 Explanation\n\nConsider retention and incremental processing. [Never partition by a unique ID.](#hl-r)\n\n### 🧩 Simple English\n\n> Pick the label people actually search by.\n\n### 🎯 Interview Answer\n\n\"I look at query patterns and cardinality; date is the common default.\"\n\n**🔑 Keywords:** `Frequently filtered, manageable cardinality, even distribution`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q66. What is bucketing?",
+          "a": "> ⚡ **In one line:** Rows hashed into a [fixed number of buckets](#hl-y) by chosen columns.\n\n### 📖 Explanation\n\nCan help joins and aggregations if layouts match; benefit depends on catalog, format and Spark version.\n\n### 🧩 Simple English\n\n> Pre-sorting letters into numbered mailboxes.\n\n### 🎯 Interview Answer\n\n\"Bucketing can avoid shuffles on repeated joins on the same key, but it needs consistent bucket counts.\"\n\n**🔑 Keywords:** `fixed number of buckets`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q67. How do you control the number of output files?",
+          "a": "> ⚡ **In one line:** Adjust [partitions before write](#hl-y) with repartition / coalesce.\n\n### 📖 Explanation\n\n[A single partition for big data serializes the write.](#hl-r)\n\n### 🧩 Simple English\n\n> Decide how many boxes to pack into.\n\n### 🎯 Interview Answer\n\n\"I coalesce or repartition before writing, balanced against parallelism.\"\n\n### 💻 Example\n\n```python\ndf.repartition(20).write.parquet(\"/out\")\n```\n\n**🔑 Keywords:** `partitions before write`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q68. What is schema inference, and why can it be risky?",
+          "a": "> ⚡ **In one line:** Spark [guesses types](#hl-y) by scanning data - [slow and inconsistent](#hl-y).\n\n### 📖 Explanation\n\nMixed values or drift cause wrong types. Explicit schemas are predictable and faster.\n\n### 🧩 Simple English\n\n> Guessing a stranger's age by looking at them.\n\n### 🎯 Interview Answer\n\n\"In production I always supply the schema.\"\n\n**🔑 Keywords:** `guesses types` · `slow and inconsistent`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q69. How do you read nested JSON?",
+          "a": "> ⚡ **In one line:** Use [dot notation](#hl-y) for structs and [explode()](#hl-y) for arrays.\n\n### 📖 Explanation\n\nKeep parent identifiers when flattening.\n\n### 🧩 Simple English\n\n> Open boxes inside boxes, and keep the outer label.\n\n### 🎯 Interview Answer\n\n\"I flatten with select on struct fields and explode arrays, keeping the parent key.\"\n\n### 💻 Example\n\n```python\nfrom pyspark.sql.functions import explode\ndf.select(\"id\", \"addr.city\", explode(\"items\").alias(\"item\"))\n```\n\n**🔑 Keywords:** `dot notation` · `explode()`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q70. What is the difference between explode() and explode_outer()?",
+          "a": "> ⚡ **In one line:** explode [drops](#hl-y) null/empty arrays; explode_outer [keeps the parent row](#hl-y) with null.\n\n### 📖 Explanation\n\nChoose by whether parent preservation is needed.\n\n### 🧩 Simple English\n\n> Explode: orders without items disappear. Outer: they stay with a blank.\n\n### 🎯 Interview Answer\n\n\"I use explode_outer when I must not lose parent records.\"\n\n**🔑 Keywords:** `drops` · `keeps the parent row`",
+          "source": "100 PySpark Interview Questions.pdf"
+         }
+        ]
+       },
+       {
+        "name": "8. Structured Streaming",
+        "questions": [
+         {
+          "q": "Q71. What is Structured Streaming?",
+          "a": "> ⚡ **In one line:** Spark's stream engine on the [DataFrame/SQL model](#hl-y).\n\n### 📖 Explanation\n\nYou write batch-like code; Spark processes arriving data incrementally.\n\n### 🧩 Simple English\n\n> Same recipe, but ingredients arrive continuously.\n\n### 🎯 Interview Answer\n\n\"Structured Streaming treats a stream as an unbounded table processed incrementally.\"\n\n**🔑 Keywords:** `DataFrame/SQL model`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q72. What is the difference between batch and streaming?",
+          "a": "> ⚡ **In one line:** Batch = [bounded, runs to completion](#hl-y); streaming = [continuous](#hl-y).\n\n### 📖 Explanation\n\nStreaming must handle event time, late data, checkpoints and recovery.\n\n### 🧩 Simple English\n\n> Batch = a monthly bill. Streaming = a live meter.\n\n### 🎯 Interview Answer\n\n\"Streaming adds state, time and recovery concerns that batch does not have.\"\n\n**🔑 Keywords:** `bounded, runs to completion` · `continuous`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q73. What is a checkpoint in Structured Streaming?",
+          "a": "> ⚡ **In one line:** Stores [progress and state](#hl-y) so a query can [recover](#hl-y).\n\n### 📖 Explanation\n\nUse durable storage; [never reuse a checkpoint for a different or incompatible query.](#hl-r)\n\n### 🧩 Simple English\n\n> A bookmark in your book.\n\n### 🎯 Interview Answer\n\n\"The checkpoint holds offsets and state so restarts continue correctly.\"\n\n**🔑 Keywords:** `progress and state` · `recover`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q74. What is a watermark?",
+          "a": "> ⚡ **In one line:** Defines [how late data can be](#hl-y) so Spark can [clean old state](#hl-y).\n\n### 📖 Explanation\n\nIt bounds state size; it is not a guarantee that every later record is always rejected.\n\n### 🧩 Simple English\n\n> \"We accept letters up to 10 minutes late; after that, close the box.\"\n\n### 🎯 Interview Answer\n\n\"Watermarks bound state and let aggregations finalize.\"\n\n### 💻 Example\n\n```python\ndf.withWatermark(\"event_ts\", \"10 minutes\").groupBy(window(\"event_ts\", \"5 minutes\")).count()\n```\n\n**🔑 Keywords:** `how late data can be` · `clean old state`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q75. What is the difference between event time and processing time?",
+          "a": "> ⚡ **In one line:** Event time = [when it happened](#hl-y); processing time = [when Spark saw it](#hl-y).\n\n### 📖 Explanation\n\nUse event-time windows when data can be delayed or out of order.\n\n### 🧩 Simple English\n\n> Time on the postmark vs time you opened the letter.\n\n### 🎯 Interview Answer\n\n\"I use event time for correctness.\"\n\n**🔑 Keywords:** `when it happened` · `when Spark saw it`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q76. What is output mode in streaming?",
+          "a": "> ⚡ **In one line:** [Append / Update / Complete](#hl-y) - what gets written each trigger.\n\n### 📖 Explanation\n\nSupport depends on query and sink.\n\n### 🧩 Simple English\n\n> Send only new rows, changed rows, or the whole table.\n\n### 🎯 Interview Answer\n\n\"Mode depends on aggregation and sink; append is typical for non-aggregated or watermarked queries.\"\n\n**🔑 Keywords:** `Append / Update / Complete`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q77. What is foreachBatch() used for?",
+          "a": "> ⚡ **In one line:** Custom logic per [micro-batch](#hl-y) (e.g. MERGE).\n\n### 📖 Explanation\n\nMake it [idempotent](#hl-y); a batch may be retried.\n\n### 🧩 Simple English\n\n> A custom handler for each parcel batch.\n\n### 🎯 Interview Answer\n\n\"I use foreachBatch for Delta MERGE or multi-sink writes, keeping it idempotent.\"\n\n### 💻 Example\n\n```python\ndef upsert(df, batch_id):\n    ...  # merge logic\nstream.writeStream.foreachBatch(upsert).start()\n```\n\n**🔑 Keywords:** `micro-batch` · `idempotent`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q78. How do you handle duplicate events in streaming?",
+          "a": "> ⚡ **In one line:** [Stable event ID + dropDuplicates](#hl-y), bounded by a watermark.\n\n### 📖 Explanation\n\nDeduplication works only inside the configured horizon.\n\n### 🧩 Simple English\n\n> Keep a short-term list of IDs already seen.\n\n### 🎯 Interview Answer\n\n\"dropDuplicates on event id with a watermark so state does not grow forever.\"\n\n**🔑 Keywords:** `Stable event ID + dropDuplicates`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q79. What is a streaming trigger?",
+          "a": "> ⚡ **In one line:** Controls [when Spark processes new data](#hl-y).\n\n### 📖 Explanation\n\nOptions include processing-time intervals and available-now. Choose by latency and cost.\n\n### 🧩 Simple English\n\n> How often the postman checks the box.\n\n### 🎯 Interview Answer\n\n\"Triggers balance latency and cost.\"\n\n**🔑 Keywords:** `when Spark processes new data`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q80. How do you troubleshoot a streaming query that is falling behind?",
+          "a": "> ⚡ **In one line:** Compare [input rate vs processing rate](#hl-y), then look for the bottleneck.\n\n### 📖 Explanation\n\nCheck batch duration, source lag, state size, shuffle, skew and sink throughput.\n\n### 🧩 Simple English\n\n> Water coming in faster than the pipe can drain.\n\n### 🎯 Interview Answer\n\n\"I use the streaming UI metrics to find whether source, processing or sink is the limit.\"\n\n**🔑 Keywords:** `input rate vs processing rate`",
+          "source": "100 PySpark Interview Questions.pdf"
+         }
+        ]
+       },
+       {
+        "name": "9. Production Operations, Reliability and Security",
+        "questions": [
+         {
+          "q": "Q81. How do you monitor a production PySpark job?",
+          "a": "> ⚡ **In one line:** Track [success, duration, rows, rejects, shuffle/spill, memory, retries, freshness](#hl-y).\n\n### 📖 Explanation\n\nAlert on business SLAs, not only job status.\n\n### 🧩 Simple English\n\n> Do not only ask \"did the car start?\" - ask \"did it arrive on time?\"\n\n### 🎯 Interview Answer\n\n\"Spark UI, platform logs, row-count and freshness alerts.\"\n\n**🔑 Keywords:** `success, duration, rows, rejects, shuffle/spill, memory, retries, freshness`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q82. What is a failed task retry?",
+          "a": "> ⚡ **In one line:** Spark [re-runs failed tasks](#hl-y) a few times.\n\n### 📖 Explanation\n\nGood for transient failures; repeated failures point to bad data, executor loss, or memory pressure. Task logic must be safe to retry.\n\n### 🧩 Simple English\n\n> Try the door again - if it never opens, the lock is broken.\n\n### 🎯 Interview Answer\n\n\"Retries help transient issues, but side effects must be idempotent.\"\n\n**🔑 Keywords:** `re-runs failed tasks`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q83. What causes executor out-of-memory errors?",
+          "a": "> ⚡ **In one line:** Oversized partitions, big shuffles, skew, heavy caching, large broadcasts, heavy UDFs.\n\n### 📖 Explanation\n\nInspect logs and task metrics; reduce data movement or per-task memory before just adding memory.\n\n### 🧩 Simple English\n\n> The worker is carrying too much at once.\n\n### 🎯 Interview Answer\n\n\"I find the cause - skew, partition size, broadcast - before raising memory.\"",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q84. What is data lineage?",
+          "a": "> ⚡ **In one line:** A record of [where data came from and how it changed](#hl-y).\n\n### 📖 Explanation\n\nCapture source IDs, run IDs, timestamps, code version, transformations.\n\n### 🧩 Simple English\n\n> The family tree of a data row.\n\n### 🎯 Interview Answer\n\n\"Lineage makes data traceable and reprocessable.\"\n\n**🔑 Keywords:** `where data came from and how it changed`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q85. How do you make a pipeline restartable?",
+          "a": "> ⚡ **In one line:** Persist raw input, be [deterministic](#hl-y), [checkpoint](#hl-y), write transactionally.\n\n### 📖 Explanation\n\nSeparate complete batches from in-progress work and define partial-write recovery.\n\n### 🧩 Simple English\n\n> Save your game so you can continue.\n\n### 🎯 Interview Answer\n\n\"Restartable means idempotent writes and durable progress tracking.\"\n\n**🔑 Keywords:** `deterministic` · `checkpoint`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q86. How do you handle a source system outage?",
+          "a": "> ⚡ **In one line:** [Retry with backoff](#hl-y), keep the last good watermark, alert, resume later.\n\n### 📖 Explanation\n\n[Do not advance the watermark if the target write did not commit.](#hl-r)\n\n### 🧩 Simple English\n\n> If the shop is closed, come back later and remember where you stopped.\n\n### 🎯 Interview Answer\n\n\"Backoff retries, alerting, and resume from a durable offset.\"\n\n**🔑 Keywords:** `Retry with backoff`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q87. How do you secure sensitive data in Spark?",
+          "a": "> ⚡ **In one line:** Least privilege, [encryption, managed identity, secret store, masking](#hl-y), safe logs.\n\n### 📖 Explanation\n\nAvoid exposing personal or financial fields in debug output.\n\n### 🧩 Simple English\n\n> Lock the valuables and give keys only to those who need them.\n\n### 🎯 Interview Answer\n\n\"Access control, encryption in transit and at rest, masking and clean logging.\"\n\n**🔑 Keywords:** `encryption, managed identity, secret store, masking`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q88. What should be included in an audit column set?",
+          "a": "> ⚡ **In one line:** [Ingest time, source, batch/run ID, record hash, effective time, status](#hl-y).\n\n### 📖 Explanation\n\nSupport traceability, replay and reconciliation without extra sensitive data.\n\n### 🧩 Simple English\n\n> A delivery slip on every parcel.\n\n### 🎯 Interview Answer\n\n\"Audit columns give traceability and replay.\"\n\n**🔑 Keywords:** `Ingest time, source, batch/run ID, record hash, effective time, status`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q89. How do you deploy a PySpark job across environments?",
+          "a": "> ⚡ **In one line:** [Parameterize, package, use CI/CD, separate secrets/config](#hl-y).\n\n### 📖 Explanation\n\nKeep business logic separate from environment-specific orchestration.\n\n### 🧩 Simple English\n\n> Same recipe, different kitchens.\n\n### 🎯 Interview Answer\n\n\"Config-driven code promoted through dev, test and prod by CI/CD.\"\n\n**🔑 Keywords:** `Parameterize, package, use CI/CD, separate secrets/config`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q90. A job succeeded technically but produced incorrect totals. What do you do?",
+          "a": "> ⚡ **In one line:** Treat it as a [data incident](#hl-y).\n\n### 📖 Explanation\n\nStop or quarantine downstream publish, compare source vs target at the right grain, inspect filters/joins/nulls/dedupe, find affected partitions, fix and replay safely, add regression test and alert.\n\n### 🧩 Simple English\n\n> The bill printed fine but the numbers are wrong - stop sending it until fixed.\n\n### 🎯 Interview Answer\n\n\"Contain, diagnose by reconciliation, fix, replay, and prevent with tests and alerts.\"\n\n**🔑 Keywords:** `data incident`",
+          "source": "100 PySpark Interview Questions.pdf"
+         }
+        ]
+       },
+       {
+        "name": "10. Advanced and Scenario-Based Interview Questions",
+        "questions": [
+         {
+          "q": "Q91. A daily policy file arrives twice. How would you prevent duplicate loading?",
+          "a": "> ⚡ **In one line:** [Ingestion ledger + idempotent writes + record-level dedupe](#hl-y).\n\n### 📖 Explanation\n\nGive each file/batch a stable identity; also dedupe by business key and version, because the same records can arrive in different files.\n\n### 🧩 Simple English\n\n> Check the register before accepting a parcel, and also check what is inside.\n\n### 🎯 Interview Answer\n\n\"File-level and record-level protection together.\"\n\n**🔑 Keywords:** `Ingestion ledger + idempotent writes + record-level dedupe`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q92. A join between policies and customers takes hours. How do you investigate?",
+          "a": "> ⚡ **In one line:** Check [row counts, key uniqueness, skew, join type, shuffle, spill, physical plan](#hl-y).\n\n### 📖 Explanation\n\nFilter and project early, broadcast a small dimension, handle hot keys, refresh stats, use AQE.\n\n### 🧩 Simple English\n\n> Find which step is slow before changing anything.\n\n### 🎯 Interview Answer\n\n\"Measure first, then apply the matching fix.\"\n\n**🔑 Keywords:** `row counts, key uniqueness, skew, join type, shuffle, spill, physical plan`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q93. One executor is much slower than all others. What could be wrong?",
+          "a": "> ⚡ **In one line:** [Skew, uneven files, bad node, GC, or slow I/O](#hl-y).\n\n### 📖 Explanation\n\nCompare task input sizes and executor metrics to separate data issues from infrastructure issues.\n\n### 🧩 Simple English\n\n> One worker is overloaded or unwell - find out which.\n\n### 🎯 Interview Answer\n\n\"I check if it is data skew or an unhealthy node before changing partitions.\"\n\n**🔑 Keywords:** `Skew, uneven files, bad node, GC, or slow I/O`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q94. You need the latest status per policy, but multiple updates share a timestamp. What is your approach?",
+          "a": "> ⚡ **In one line:** row_number() with [timestamp + deterministic tie-breaker](#hl-y).\n\n### 📖 Explanation\n\nUse a field such as source_sequence or ingestion_id. If none exists, agree a business rule.\n\n### 🧩 Simple English\n\n> If two people finish at the same time, use a second rule to rank them.\n\n### 🎯 Interview Answer\n\n\"Never rely on arbitrary order.\"\n\n### 💻 Example\n\n```python\nw = Window.partitionBy(\"policy_id\").orderBy(col(\"update_ts\").desc(), col(\"ingestion_id\").desc())\n```\n\n**🔑 Keywords:** `timestamp + deterministic tie-breaker`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q95. A source adds a new column without notice. What should the pipeline do?",
+          "a": "> ⚡ **In one line:** Compare against the [contract](#hl-y); allow additive only under policy, else [quarantine/fail with alert](#hl-y).\n\n### 📖 Explanation\n\nRecord schema version and never silently change curated output.\n\n### 🧩 Simple English\n\n> A new door appears in the building - check whether it is allowed.\n\n### 🎯 Interview Answer\n\n\"Controlled schema evolution with alerts.\"\n\n**🔑 Keywords:** `contract` · `quarantine/fail with alert`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q96. A DataFrame has 5,000 partitions after a join. Is that always bad?",
+          "a": "> ⚡ **In one line:** [No](#hl-y) - judge by data size, parallelism, task duration and shuffle volume.\n\n### 📖 Explanation\n\nToo many tiny tasks are overhead; too few big tasks cause pressure. Measure before tuning.\n\n### 🧩 Simple English\n\n> Number alone means nothing - check how big each slice is.\n\n### 🎯 Interview Answer\n\n\"AQE can coalesce them; I check the UI before changing.\"\n\n**🔑 Keywords:** `No`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q97. When would you cache a DataFrame?",
+          "a": "> ⚡ **In one line:** When an [expensive result is reused](#hl-y) and fits in memory/storage.\n\n### 📖 Explanation\n\nMaterialize with an action, verify reuse, [unpersist](#hl-y) after. Caching a one-time intermediate wastes resources.\n\n### 🧩 Simple English\n\n> Keep a frequently used tool on your desk, not for one-time use.\n\n### 🎯 Interview Answer\n\n\"Cache only reused data, and release it when done.\"\n\n### 💻 Example\n\n```python\ndf.cache(); df.count()   # materialize\n# ... reuse df ...\ndf.unpersist()\n```\n\n**🔑 Keywords:** `expensive result is reused` · `unpersist`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q98. A streaming aggregation's state grows continuously. What do you inspect?",
+          "a": "> ⚡ **In one line:** [Watermark set and advancing?](#hl-y) key cardinality, valid timestamps, state eviction.\n\n### 📖 Explanation\n\nMonitor state-store metrics and late-event behavior.\n\n### 🧩 Simple English\n\n> The memory notebook never gets erased.\n\n### 🎯 Interview Answer\n\n\"Missing or stuck watermark is the usual cause.\"\n\n**🔑 Keywords:** `Watermark set and advancing?`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q99. How would you process a 2 TB daily dataset cost-effectively?",
+          "a": "> ⚡ **In one line:** [Columnar storage, pruning, fewer shuffles, right file sizes, autoscaling, benchmarking](#hl-y).\n\n### 📖 Explanation\n\nMeasure cost per successful output, not just runtime.\n\n### 🧩 Simple English\n\n> Spend where it saves the most time.\n\n### 🎯 Interview Answer\n\n\"Optimize layout and shuffles first, then size the cluster, and benchmark.\"\n\n**🔑 Keywords:** `Columnar storage, pruning, fewer shuffles, right file sizes, autoscaling, benchmarking`",
+          "source": "100 PySpark Interview Questions.pdf"
+         },
+         {
+          "q": "Q100. Describe a PySpark project you would explain in an interview.",
+          "a": "> ⚡ **In one line:** Use a [real pipeline](#hl-y) end to end.\n\n### 📖 Explanation\n\nCover ingestion, schema enforcement, cleansing, dedupe, joins, incremental processing, curated output, orchestration, monitoring, reconciliation. Mention volume, design choices, failures, measurable improvements and what [you](#hl-y) personally did.\n\n### 🧩 Simple English\n\n> Tell it like a story: problem, approach, obstacle, result.\n\n### 🎯 Interview Answer\n\n\"Situation, scale, my role, a problem I solved with numbers, and what I would improve.\"\n\n**🔑 Keywords:** `real pipeline` · `you`",
+          "source": "100 PySpark Interview Questions.pdf"
+         }
+        ]
+       }
+      ]
+     },
+     {
       "name": "100 Most Selective DE Questions",
       "questions": [
        {
