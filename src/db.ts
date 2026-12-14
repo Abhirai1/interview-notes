@@ -26,6 +26,31 @@ export async function addTopic(name: string, parentId: string) {
   return t
 }
 
+/** Move a folder under `parentId` ('' = top level), placed before `beforeId` (null = last). */
+export async function moveTopic(id: string, parentId: string, beforeId: string | null) {
+  const all = await db.topics.toArray()
+  const byId = new Map(all.map((t) => [t.id, t]))
+  const t = byId.get(id)
+  if (!t) return
+  for (let p = parentId; p; p = byId.get(p)?.parentId ?? '') if (p === id) return // would nest a folder inside itself
+  const siblings = (pid: string) =>
+    all.filter((x) => x.parentId === pid && x.id !== id).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+  const target = siblings(parentId)
+  const at = beforeId ? target.findIndex((s) => s.id === beforeId) : -1
+  target.splice(at < 0 ? target.length : at, 0, t)
+  const now = Date.now()
+  const writes: Promise<unknown>[] = []
+  target.forEach((s, i) => {
+    if (s.id === id || s.order !== i) writes.push(db.topics.update(s.id, { parentId, order: i, arranged: now }))
+  })
+  if (t.parentId !== parentId) {
+    siblings(t.parentId).forEach((s, i) => {
+      if (s.order !== i) writes.push(db.topics.update(s.id, { order: i, arranged: now }))
+    })
+  }
+  await Promise.all(writes)
+}
+
 export async function deleteTopic(id: string) {
   const all = await db.topics.toArray()
   const ids = new Set([id])
@@ -93,6 +118,13 @@ export const removeDiagram = (q: Question, file: string) =>
   patchQuestion(q.id, { diagrams: (q.diagrams ?? []).filter((f) => f !== file) })
 
 /* ---------- Seed ---------- */
+// djb2 over UTF-16 code units; scripts/add-bank-answers.cjs must compute the same value
+export const answerHash = (s: string) => {
+  let h = 5381
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0
+  return h.toString(36)
+}
+
 export async function loadSeed(seed: SeedTopic[], source = 'seed') {
   let added = 0
   let backfilled = 0
@@ -110,8 +142,9 @@ export async function loadSeed(seed: SeedTopic[], source = 'seed') {
       // the bundled seed is the source of truth for folders: drop any stale deletion
       // marker so a re-seeded folder is not removed again by the next sync
       clearDeletions([key])
-      // re-attach a folder that was orphaned when its parent was deleted
-      if (topic.parentId !== parentId) {
+      // re-attach a folder that was orphaned when its parent was deleted,
+      // but never undo a placement the user chose
+      if (topic.parentId !== parentId && !topic.arranged) {
         await db.topics.update(topic.id, { parentId })
         topic = { ...topic, parentId }
       }
@@ -128,7 +161,7 @@ export async function loadSeed(seed: SeedTopic[], source = 'seed') {
           // Seeded question already present: fill in a newly bundled answer only when
           // the stored one is still blank, so user-written answers are never overwritten.
           const prev = bySeedKey.get(sk)
-          if (prev && !prev.answer.trim() && sq.a?.trim()) {
+          if (prev && sq.a?.trim() && (!prev.answer.trim() || (sq.ph && answerHash(prev.answer) === sq.ph))) {
             await db.questions.update(prev.id, { answer: sq.a, updatedAt: Date.now() })
             backfilled++
           }

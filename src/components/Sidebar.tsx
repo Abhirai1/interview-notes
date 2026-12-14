@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ChevronRight, Plus, Pencil, Trash2, Folder, FolderOpen, Palette, Library } from 'lucide-react'
-import { addTopic, db, deleteTopic } from '../db'
+import { ChevronRight, Plus, Pencil, Trash2, Folder, FolderOpen, Palette, Library, ArrowUp, ArrowDown } from 'lucide-react'
+import { addTopic, db, deleteTopic, moveTopic } from '../db'
 import { askConfirm } from './ConfirmHost'
 import { PALETTE, themeFor } from '../theme'
 import type { Topic } from '../types'
@@ -53,6 +53,41 @@ export default function Sidebar({ topics, counts, mastered, selected, onSelect }
     if (selected === t.id) onSelect(null)
   }
 
+  type DropPos = 'before' | 'after' | 'into'
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [over, setOver] = useState<{ id: string; pos: DropPos } | null>(null)
+
+  const dropPos = (e: React.DragEvent): DropPos => {
+    const r = e.currentTarget.getBoundingClientRect()
+    const y = (e.clientY - r.top) / r.height
+    return y < 0.28 ? 'before' : y > 0.72 ? 'after' : 'into'
+  }
+
+  const endDrag = () => { setDragId(null); setOver(null) }
+
+  const dropOn = async (target: Topic, pos: DropPos) => {
+    const id = dragId
+    endDrag()
+    if (!id || id === target.id) return
+    if (pos === 'into') {
+      await moveTopic(id, target.id, null)
+      setOpen((o) => ({ ...o, [target.id]: true }))
+    } else if (pos === 'before') {
+      await moveTopic(id, target.parentId, target.id)
+    } else {
+      const sibs = children(target.parentId).filter((s) => s.id !== id)
+      const next = sibs[sibs.findIndex((s) => s.id === target.id) + 1]
+      await moveTopic(id, target.parentId, next?.id ?? null)
+    }
+  }
+
+  const shift = async (t: Topic, dir: -1 | 1) => {
+    const sibs = children(t.parentId)
+    const i = sibs.findIndex((s) => s.id === t.id)
+    if (dir < 0 && i > 0) await moveTopic(t.id, t.parentId, sibs[i - 1].id)
+    if (dir > 0 && i < sibs.length - 1) await moveTopic(t.id, t.parentId, sibs[i + 2]?.id ?? null)
+  }
+
   const NameInput = ({ initial, onDone }: { initial: string; onDone: (v: string) => void }) => (
     <input
       autoFocus
@@ -75,7 +110,21 @@ export default function Sidebar({ topics, counts, mastered, selected, onSelect }
       const FolderIcon = isOpen && kids.length ? FolderOpen : Folder
       return (
         <div key={t.id} className={depth === 0 ? 'tree-group' : ''} style={{ '--cat': theme.color } as React.CSSProperties}>
-          <div className={`tree-row cat ${depth === 0 ? 'root' : ''} ${selected === t.id ? 'active' : ''}`} style={{ paddingLeft: 8 + depth * 14 }}>
+          <div
+            className={`tree-row cat ${depth === 0 ? 'root' : ''} ${selected === t.id ? 'active' : ''} ${over?.id === t.id ? `drop-${over.pos}` : ''} ${dragId === t.id ? 'dragging' : ''}`}
+            style={{ paddingLeft: 8 + depth * 14 }}
+            draggable={editing !== t.id}
+            onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id); setDragId(t.id) }}
+            onDragEnd={endDrag}
+            onDragOver={(e) => {
+              if (!dragId || dragId === t.id) return
+              e.preventDefault()
+              e.stopPropagation()
+              const pos = dropPos(e)
+              if (over?.id !== t.id || over.pos !== pos) setOver({ id: t.id, pos })
+            }}
+            onDrop={(e) => { e.preventDefault(); e.stopPropagation(); dropOn(t, dropPos(e)) }}
+          >
             <button className="icon-btn tiny" onClick={() => setOpen((o) => ({ ...o, [t.id]: !isOpen }))} style={{ visibility: kids.length || adding === t.id ? 'visible' : 'hidden' }}>
               <ChevronRight size={14} className={isOpen ? 'rot' : ''} />
             </button>
@@ -95,6 +144,8 @@ export default function Sidebar({ topics, counts, mastered, selected, onSelect }
             )}
             <span className="row-actions">
               {depth === 0 && <button className="icon-btn tiny" title="Change colour" onClick={() => setPicking(picking === t.id ? null : t.id)}><Palette size={12} /></button>}
+              <button className="icon-btn tiny" title="Move up" onClick={() => shift(t, -1)}><ArrowUp size={12} /></button>
+              <button className="icon-btn tiny" title="Move down" onClick={() => shift(t, 1)}><ArrowDown size={12} /></button>
               <button className="icon-btn tiny" title="Add subtopic" onClick={() => { setAdding(t.id); setOpen((o) => ({ ...o, [t.id]: true })) }}><Plus size={13} /></button>
               <button className="icon-btn tiny" title="Rename" onClick={() => setEditing(t.id)}><Pencil size={12} /></button>
               <button className="icon-btn tiny" title="Delete" onClick={() => remove(t)}><Trash2 size={12} /></button>
@@ -135,7 +186,14 @@ export default function Sidebar({ topics, counts, mastered, selected, onSelect }
         <span className="tree-name"><Library size={16} /> <span>All questions</span></span>
       </button>
       {adding === '' && <div style={{ padding: '2px 8px' }}><NameInput initial="" onDone={(v) => commitAdd('', v)} /></div>}
-      <div className="tree">{render('', 0)}</div>
+      <div
+        className={`tree ${over?.id === '' ? 'drop-root' : ''}`}
+        onDragOver={(e) => { if (dragId) { e.preventDefault(); if (over?.id !== '') setOver({ id: '', pos: 'into' }) } }}
+        onDrop={async (e) => { e.preventDefault(); const id = dragId; endDrag(); if (id) await moveTopic(id, '', null) }}
+      >
+        {render('', 0)}
+        {dragId && <div className="root-drop">Drop here to move to the top level</div>}
+      </div>
     </aside>
   )
 }

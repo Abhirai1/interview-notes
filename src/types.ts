@@ -15,6 +15,8 @@ export interface Topic {
   order: number
   seedKey?: string
   color?: string
+  /** when the user last moved or reordered this folder; newest wins in sync and stops the seed from re-parenting it */
+  arranged?: number
 }
 
 export interface Question {
@@ -53,6 +55,8 @@ export interface SeedQuestion {
   difficulty?: Difficulty
   source?: string
   diagrams?: string[]
+  /** hash of the previously bundled answer; a stored answer matching it is untouched by the user and may be upgraded */
+  ph?: string
 }
 export interface SeedTopic {
   name: string

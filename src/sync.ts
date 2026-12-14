@@ -86,10 +86,27 @@ async function applyRemote(remote: Payload) {
       const t = pending[i]
       if (t.parentKey && !idByKey.has(t.parentKey)) continue
       const id = t.seedKey ? uid() : t.id
-      await db.topics.add({ id, name: t.name, parentId: t.parentKey ? idByKey.get(t.parentKey)! : '', order: t.order, seedKey: t.seedKey, color: t.color })
+      await db.topics.add({ id, name: t.name, parentId: t.parentKey ? idByKey.get(t.parentKey)! : '', order: t.order, seedKey: t.seedKey, color: t.color, arranged: t.arranged })
       idByKey.set(t.key, id)
       pending.splice(i, 1)
     }
+  }
+
+  // folders that exist on both sides: the more recent arrangement wins
+  const byId = new Map((await db.topics.toArray()).map((t) => [t.id, t]))
+  const wouldCycle = (id: string, parentId: string) => {
+    for (let p = parentId; p; p = byId.get(p)?.parentId ?? '') if (p === id) return true
+    return false
+  }
+  for (const rt of [...remote.topics].sort((a, b) => (a.arranged ?? 0) - (b.arranged ?? 0))) {
+    const id = idByKey.get(rt.key)
+    const cur = id ? byId.get(id) : undefined
+    if (!cur || !rt.arranged || rt.arranged <= (cur.arranged ?? 0)) continue
+    const parentId = rt.parentKey ? idByKey.get(rt.parentKey) : ''
+    if (parentId === undefined || wouldCycle(cur.id, parentId)) continue
+    const next = { parentId, order: rt.order, arranged: rt.arranged }
+    await db.topics.update(cur.id, next)
+    byId.set(cur.id, { ...cur, ...next })
   }
 
   const local = new Map((await db.questions.toArray()).map((q) => [questionKey(q), q]))
